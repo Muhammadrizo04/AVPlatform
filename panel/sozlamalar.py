@@ -19,7 +19,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from hisoblar.huquqlar import amal_kerak
-from hisoblar.models import Profil, Rol
+from hisoblar.models import Profil, Rol, RolKod
 from jurnal.models import Jurnal
 from jurnal.yoz import yoz
 from onec.client import OneCClient
@@ -79,7 +79,7 @@ def parol_xatolari(xato: ValidationError) -> list[str]:
 class FoydalanuvchiForma(forms.Form):
     username = forms.CharField(label="Login", max_length=150, validators=[UnicodeUsernameValidator()])
     ism = forms.CharField(label="Ism", max_length=150, required=False)
-    rol = forms.ChoiceField(label="Rol", choices=Rol.choices)
+    rol = forms.ChoiceField(label="Rol", choices=RolKod.choices)
     filiallar = forms.ModelMultipleChoiceField(
         label="Filiallar", queryset=Filial.objects.order_by("nomi"), required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),

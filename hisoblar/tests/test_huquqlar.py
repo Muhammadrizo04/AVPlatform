@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from conftest import PAROL
 from hisoblar.huquqlar import (
-    HUQUQLAR,
+    AMALLAR,
     amal_kerak,
     filial_bilan_chekla,
     huquqi_bor,
@@ -22,21 +22,20 @@ from onec.models import Filial
 
 def test_admin_hamma_amal(foydalanuvchi):
     admin = foydalanuvchi(Rol.ADMIN)
-    assert set(HUQUQLAR) == {
-        "korish", "bosh_sahifa", "av_tahrir", "taqsimot", "bolim_tahrir", "mol_akt",
-        "yorliq", "tozalash", "hisobot", "sozlama", "sinxron", "pul_korish", "chiqim_korish",
-        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish", "import", "kirim_korish", "kirim_joylash",
-    }
-    for amal in HUQUQLAR:
+    for amal in AMALLAR:
         assert huquqi_bor(admin, amal) is True, amal
+
+
+KORISH4 = {"av_korish", "bolim_korish", "javobgar_korish", "akt_korish"}
 
 
 def test_hisobchi_amallari(foydalanuvchi):
     u = foydalanuvchi(Rol.HISOBCHI)
-    for amal in (
-        "av_tahrir", "taqsimot", "bolim_tahrir", "mol_akt", "yorliq", "hisobot", "korish",
-        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish", "import",
-    ):
+    for amal in KORISH4 | {
+        "av_tahrir", "taqsimot", "bolim_tahrir", "bolim_qoshish", "bolim_ochirish", "akt_yaratish",
+        "akt_tasdiqlash", "akt_bekor", "yorliq", "hisobot", "reviziya_boshqarish", "reviziya_otkazish",
+        "reviziya_korish", "import", "kirim_korish", "kirim_joylash",
+    }:
         assert huquqi_bor(u, amal) is True, amal
     for amal in ("sozlama", "sinxron", "tozalash", "bosh_sahifa"):
         assert huquqi_bor(u, amal) is False, amal
@@ -44,25 +43,28 @@ def test_hisobchi_amallari(foydalanuvchi):
 
 def test_hr_amallari(foydalanuvchi):
     u = foydalanuvchi(Rol.HR)
-    for amal in ("mol_akt", "hisobot", "korish", "reviziya_korish"):
+    for amal in KORISH4 | {"akt_yaratish", "akt_tasdiqlash", "akt_bekor", "hisobot", "reviziya_korish", "kirim_korish"}:
         assert huquqi_bor(u, amal) is True, amal
-    for amal in ("av_tahrir", "taqsimot", "yorliq", "pul_korish", "reviziya_boshqarish", "reviziya_otkazish", "import"):
+    for amal in ("av_tahrir", "taqsimot", "yorliq", "pul_korish", "reviziya_boshqarish", "reviziya_otkazish", "import",
+                 "kirim_joylash"):
         assert huquqi_bor(u, amal) is False, amal
 
 
 def test_rahbar_faqat_korish_va_hisobot(foydalanuvchi):
     u = foydalanuvchi(Rol.RAHBAR)
-    for amal in HUQUQLAR:
-        assert huquqi_bor(u, amal) is (amal in {"korish", "bosh_sahifa", "hisobot", "pul_korish", "reviziya_korish"}), amal
+    for amal in AMALLAR:
+        assert huquqi_bor(u, amal) is (amal in KORISH4 | {"bosh_sahifa", "hisobot", "pul_korish", "reviziya_korish"}), amal
 
 
 def test_revizor_va_notanish_amalda_huquq_yoq(foydalanuvchi):
     u = foydalanuvchi(Rol.REVIZOR)
-    for amal in HUQUQLAR:
+    for amal in AMALLAR:
         # revizor reviziyani o'z filiallarida to'liq boshqaradi (panel «Reviziyalar»), boshqa panel bo'limlari yopiq
-        assert huquqi_bor(u, amal) is (amal in {"reviziya_otkazish", "reviziya_boshqarish", "reviziya_korish"}), amal
+        assert huquqi_bor(u, amal) is (amal in {
+            "reviziya_otkazish", "reviziya_boshqarish", "reviziya_ochish", "reviziya_bekor", "reviziya_korish",
+        }), amal
     assert huquqi_bor(foydalanuvchi(Rol.ADMIN), "mavjud_emas") is False
-    assert huquqi_bor(AnonymousUser(), "korish") is False
+    assert huquqi_bor(AnonymousUser(), "av_korish") is False
 
 
 def test_revizor_kiradi_va_mobilga_tushadi(foydalanuvchi):
@@ -76,7 +78,7 @@ def test_revizor_kiradi_va_mobilga_tushadi(foydalanuvchi):
 
 
 def test_huquqsiz_foydalanuvchi_kirolmaydi(db):
-    # Profilsiz foydalanuvchida na `korish`, na `reviziya_otkazish` bor
+    # Profilsiz foydalanuvchida na bo'lim ko'rish huquqi, na `reviziya_otkazish` bor
     u = get_user_model().objects.create_user(username="profilsiz", password=PAROL)
     client = Client()
     javob = client.post(reverse("hisoblar:kirish"), {"username": u.username, "password": PAROL})
@@ -153,7 +155,7 @@ def test_bosh_rol_sessiya_davomida_o_zgarsa_403(foydalanuvchi):
     client = Client()
     client.force_login(u)
     assert client.get(reverse("vositalar:royxat")).status_code == 200
-    u.profil.rol = Rol.REVIZOR
+    u.profil.rol_id = Rol.REVIZOR
     u.profil.save()
     assert client.get(reverse("panel:bosh")).url == reverse("reviziya:mobil")
     assert client.get(reverse("vositalar:royxat")).status_code == 403

@@ -5,49 +5,48 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 
-from .models import Rol
+from .katalog import AMALLAR, BOLIMLAR, USTUNLAR, Amal, korish_kaliti, tozala  # noqa: F401
+from .models import Rol, RolKod  # noqa: F401
 
-# amal -> shu amalga ruxsati bor rollar. Revizor panelda faqat «Reviziyalar» ni ko'radi (o'z filiallarida boshqaradi).
-HUQUQLAR: dict[str, set[str]] = {
-    "korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR, Rol.RAHBAR},
-    # Bosh sahifa (umumiy ko'rsatkichlar): hisobchiga kerak emas — u kirgach AV ro'yxatiga o'tadi.
-    "bosh_sahifa": {Rol.ADMIN, Rol.HR, Rol.RAHBAR},
-    "av_tahrir": {Rol.ADMIN, Rol.HISOBCHI},
-    "taqsimot": {Rol.ADMIN, Rol.HISOBCHI},
-    "bolim_tahrir": {Rol.ADMIN, Rol.HISOBCHI},
-    "mol_akt": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR},
-    "yorliq": {Rol.ADMIN, Rol.HISOBCHI},
-    "tozalash": {Rol.ADMIN},  # «Tizim» bo'limi — faqat admin
-    "hisobot": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR, Rol.RAHBAR},
-    # Summa, qiymat, dona narxi, amortizatsiya va 1C izohi: sahifa, Excel, PDF va tarixda. HR — faqat soni.
-    "pul_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.RAHBAR},
-    # «1C chiqimlari» sahifasi: rahbarga kerak emas (menyuda ham, bosh sahifa plitkasida ham ko'rinmaydi).
-    "chiqim_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR},
-    "reviziya_boshqarish": {Rol.ADMIN, Rol.HISOBCHI, Rol.REVIZOR},
-    "reviziya_otkazish": {Rol.ADMIN, Rol.HISOBCHI, Rol.REVIZOR},
-    "reviziya_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR, Rol.RAHBAR, Rol.REVIZOR},
-    "import": {Rol.ADMIN, Rol.HISOBCHI},
-    # «1C kirimlari»: ko'rish — chiqimlarni ko'radiganlar; joylash (bo'lim/javobgar berish) — taqsimot huquqi borlar
-    "kirim_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR},
-    "kirim_joylash": {Rol.ADMIN, Rol.HISOBCHI},
-    "sozlama": {Rol.ADMIN},
-    "sinxron": {Rol.ADMIN},
-}
+
+def _profil(user):
+    return getattr(user, "profil", None)
 
 
 def rol_of(user) -> str | None:
+    """Foydalanuvchi rolining kodi (kirmagan yoki profilsiz — None)."""
     if not getattr(user, "is_authenticated", False):
         return None
-    profil = getattr(user, "profil", None)
-    return profil.rol if profil else None
+    profil = _profil(user)
+    return profil.rol_id if profil else None
+
+
+def _rol_amallari(user) -> set[str]:
+    """Rol to'plami bir user obyekti (bir so'rov) ichida keshlanadi: qayta-qayta so'ralmaydi."""
+    amallar = getattr(user, "_rol_amallari", None)
+    if amallar is None:
+        profil = _profil(user)
+        amallar = profil.rol.amallar() if profil is not None else set()
+        user._rol_amallari = amallar
+    return amallar
 
 
 def huquqi_bor(user, amal: str) -> bool:
     if not getattr(user, "is_authenticated", False) or not user.is_active:
         return False
     if user.is_superuser:
-        return amal in HUQUQLAR
-    return rol_of(user) in HUQUQLAR.get(amal, set())
+        return amal in AMALLAR
+    return amal in _rol_amallari(user)
+
+
+def admin_mi(user) -> bool:
+    """Superuser yoki tizim (Administrator) rolidagi faol foydalanuvchi: foydalanuvchi va rollarni boshqaradi."""
+    if not getattr(user, "is_authenticated", False) or not user.is_active:
+        return False
+    if user.is_superuser:
+        return True
+    profil = _profil(user)
+    return bool(profil is not None and profil.rol.tizim)
 
 
 def ruxsat_filial_idlar(user) -> set[int] | None:
