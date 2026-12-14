@@ -53,7 +53,7 @@ def bajar(imp: ExcelImport, kim) -> dict:
             raise ImportXato(f"Filialda ochiq reviziya bor: {rv.nomi}. Avval uni yakunlang.")
         try:
             natija = _yoz(imp_db, kim)
-        except AmalXato as xato:  # bo'lim yaratish/faollashtirish xatosi
+        except AmalXato as xato:  # ehtiyot uchun; bo'lim xatolari `_yoz` da nom bilan ImportXato bo'ladi
             raise ImportXato(str(xato)) from None
         imp_db.holat = ExcelImport.Holat.BAJARILDI
         imp_db.natija = natija
@@ -127,13 +127,16 @@ def _yoz(imp: ExcelImport, kim) -> dict:
     yangi_bolimlar = []
     for nom in kerakli:
         pk = korib.bolimlar.get(nom)
-        if pk is None:
-            bolim = bolim_saqla(None, filial, korib.bolim_nomlari[nom], ota=None, kim=kim)
-            yangi_bolimlar.append(korib.bolim_nomlari[nom])
-        else:
-            bolim = Bolim.objects.get(pk=pk, filial=filial)
-            if not bolim.faol:
-                bolim_faollashtir(bolim, kim)
+        try:
+            if pk is None:
+                bolim = bolim_saqla(None, filial, korib.bolim_nomlari[nom], ota=None, kim=kim)
+                yangi_bolimlar.append(korib.bolim_nomlari[nom])
+            else:
+                bolim = Bolim.objects.get(pk=pk, filial=filial)
+                if not bolim.faol:
+                    bolim_faollashtir(bolim, kim)
+        except AmalXato as xato:
+            raise ImportXato(f"Bo'lim «{korib.bolim_nomlari[nom]}»: {xato}") from None
         bolim_id[nom] = bolim.pk
 
     for avn in yoziladi:

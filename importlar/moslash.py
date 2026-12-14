@@ -15,6 +15,8 @@ from .oqish import ExcelQator
 APOSTROF = str.maketrans({c: "'" for c in "‘’ʻʼ`´"})
 NOM_CHEGARA, NOM_FARQ = 0.6, 0.1  # takror inv: nom o'xshashligi
 ISM_CHEGARA = 0.85  # xodim ismi o'xshashligi
+BOLIM_NOMI_UZUNLIGI = 255  # Bolim.nomi max_length
+ODDIY_HOLATLAR = {Holat.ISHLATILMOQDA.value, Holat.NOSOZ.value}  # Excel faqat shularni beradi
 
 INV_YOQ = "Inv. raqam yo'q"
 FILIALDA_YOQ = "Bu filialda inv. raqam yo'q"
@@ -126,6 +128,9 @@ class AVNatija:
     natija: str  # "yoziladi" | "ozgarmaydi" | "soni_mos_emas"
     qator_nolar: list[int] = field(default_factory=list)
     ogohlantirishlar: list[str] = field(default_factory=list)
+    # joriy taqsimot ko'rinishi: (bo'lim nomi yoki "", МОЛ ismi yoki "", holat nomi, soni), pk tartibida
+    joriy: list[tuple[str, str, str, Decimal]] = field(default_factory=list)
+    mol_holat_ozgaradi: bool = False  # yozish mavjud МОЛ'ni olib tashlaydi yoki maxsus holatni o'zgartiradi
 
 
 @dataclass
@@ -165,8 +170,20 @@ def _av_tanla(q: ExcelQator, nomzodlar: list) -> tuple[AV | None, str]:
     return None, TAKROR_ANIQLANMADI
 
 
+def _bolim_korinish(matn: str) -> str:
+    """Excel bo'lim nomi: bo'shliqlar bitta, `Bolim.nomi` uzunligigacha qirqilgan."""
+    return " ".join((matn or "").split())[:BOLIM_NOMI_UZUNLIGI].rstrip()
+
+
+def _bolim_kalit(matn: str) -> str:
+    return norm(_bolim_korinish(matn))
+
+
 def _excel_soni(qatorlar: list[ExcelQator], qoldiq: Decimal) -> Decimal | None:
-    """Qatorlar soni yig'indisi; yagona qatorda bo'sh soni -> butun qoldiq; aks holda bo'sh bo'lsa None."""
+    """Qatorlar soni yig'indisi; yagona qatorda bo'sh soni -> butun qoldiq; aks holda bo'sh yoki o'qilmagan
+    bo'lsa None."""
+    if any(q.soni_xato for q in qatorlar):
+        return None
     if len(qatorlar) == 1 and qatorlar[0].soni is None:
         return qoldiq
     if any(q.soni is None for q in qatorlar):
@@ -174,18 +191,64 @@ def _excel_soni(qatorlar: list[ExcelQator], qoldiq: Decimal) -> Decimal | None:
     return sum((q.soni for q in qatorlar), Decimal(0))
 
 
+def _holat_nomi(holat: str) -> str:
+    try:
+        return Holat(holat).label.lower()
+    except ValueError:
+        return holat
+
+
+def _xavfli_ozgarishlar(joriy_qatorlar: list, maqsad: dict, mol_ism: dict) -> list[str]:
+    """Yozish mavjud МОЛ'dan donalarni olib qo'ysa yoki Excel bera olmaydigan holatni (topilmadi, ta'mirda, ...)
+    o'zgartirsa — ogohlantirishlar."""
+    joriy_mol, joriy_holat = defaultdict(Decimal), defaultdict(Decimal)
+    for _b, m, h, s in joriy_qatorlar:
+        if m is not None:
+            joriy_mol[m] += s
+        if h not in ODDIY_HOLATLAR:
+            joriy_holat[h] += s
+    maqsad_mol, maqsad_holat = defaultdict(Decimal), defaultdict(Decimal)
+    for (_nom, m, h), s in maqsad.items():
+        maqsad_mol[m] += s
+        maqsad_holat[h] += s
+    natija = []
+    for m, s in joriy_mol.items():
+        if maqsad_mol[m] < s:
+            natija.append(f"Joriy МОЛ olib tashlanadi: {mol_ism.get(m, '?')} ({_son(s - maqsad_mol[m])})")
+    for h, s in joriy_holat.items():
+        if maqsad_holat[h] < s:
+            natija.append(f"Joriy holat o'zgaradi: {_holat_nomi(h)} ({_son(s - maqsad_holat[h])})")
+    return natija
+
+
 def tahlil(imp) -> Korib:
     """`ExcelImport` qoralamasini filial ma'lumotlari bilan moslaydi (bazaga yozmaydi)."""
     filial = imp.filial
     qatorlar = [ExcelQator.jsondan(d) for d in imp.qatorlar]
 
-    # Filialdagi bo'limlar: norm nom -> pk (avval faol, keyin eng kichik pk)
-    bolim_nomi, bolim_pk = {}, {}
-    for pk, nomi, faol in Bolim.objects.filter(filial=filial).order_by("-faol", "pk").values_list(
-        "pk", "nomi", "faol"
-    ):
+    # Filialdagi bo'limlar: norm nom -> pk (avval faol, keyin eng kichik pk). Nofaol bo'lim faqat barcha
+    # ota-bobolari faol bo'lsa moslanadi (yozishda faollashtiriladi); aks holda bu nom yangi ildiz bo'lim bo'ladi.
+    bolimlar_db = list(Bolim.objects.filter(filial=filial).order_by("-faol", "pk").values_list(
+        "pk", "nomi", "faol", "ota_id"
+    ))
+    bolim_ota = {pk: (ota_id, faol) for pk, _nomi, faol, ota_id in bolimlar_db}
+
+    def otalar_faol(pk) -> bool:
+        korilgan = {pk}
+        ota_id = bolim_ota[pk][0]
+        while ota_id is not None and ota_id not in korilgan:
+            korilgan.add(ota_id)
+            ota_id, faol = bolim_ota.get(ota_id, (None, False))
+            if not faol:
+                return False
+        return True
+
+    bolim_nomi, bolim_asl, bolim_pk = {}, {}, {}
+    for pk, nomi, faol, _ota_id in bolimlar_db:
         bolim_nomi[pk] = norm(nomi)
-        bolim_pk.setdefault(norm(nomi), pk)
+        bolim_asl[pk] = nomi
+        if faol or otalar_faol(pk):
+            bolim_pk.setdefault(norm(nomi), pk)
 
     # Filialda qoldig'i bor AV'lar, inv bo'yicha
     qoldiq = {
@@ -222,9 +285,11 @@ def tahlil(imp) -> Korib:
 
     # Joriy taqsimot: bo'lim kaliti — norm nom, agar shu nom aynan shu bo'limga moslansa; aks holda "#pk"
     joriy = defaultdict(lambda: defaultdict(Decimal))
+    joriy_qatorlar = defaultdict(list)  # av_id -> [(bolim_id, mol_id, holat, soni)] pk tartibida
     for av_id, bolim_id, mol_id, holat, soni in Taqsimot.objects.filter(
         filial=filial, av_id__in=list(guruh)
-    ).values_list("av_id", "bolim_id", "mol_id", "holat", "soni"):
+    ).order_by("pk").values_list("av_id", "bolim_id", "mol_id", "holat", "soni"):
+        joriy_qatorlar[av_id].append((bolim_id, mol_id, holat, soni))
         if bolim_id is None:
             kalit = ""
         elif bolim_pk.get(bolim_nomi.get(bolim_id)) == bolim_id:
@@ -232,6 +297,12 @@ def tahlil(imp) -> Korib:
         else:
             kalit = f"#{bolim_id}"
         joriy[av_id][(kalit, mol_id, holat)] += soni
+    joriy_mol_ism = {
+        pk: (ism or "").strip()
+        for pk, ism in Xodim.objects.filter(
+            pk__in={m for qs in joriy_qatorlar.values() for _b, m, _h, _s in qs if m is not None}
+        ).values_list("pk", "ism")
+    }
 
     avlar, bolimlar, bolim_nomlari = [], {}, {}
     for av_id, qs in sorted(guruh.items(), key=lambda x: x[1][0].qator_no):
@@ -243,11 +314,15 @@ def tahlil(imp) -> Korib:
             holat, nomalum = holat_aniqla(q.holat)
             if nomalum:
                 ogoh.append(f"Noma'lum holat: «{q.holat}», ishlatilmoqda deb olindi")
-            soni = jami if q.soni is None and len(qs) == 1 else q.soni
+            soni = jami if q.soni is None and not q.soni_xato and len(qs) == 1 else q.soni
             if soni:
-                maqsad[(norm(q.bolim), mol.get(q.javobgar), holat)] += soni
+                maqsad[(_bolim_kalit(q.bolim), mol.get(q.javobgar), holat)] += soni
 
-        if excel_soni is None:
+        xato_matnlar = [q.soni_xato for q in qs if q.soni_xato]
+        if xato_matnlar:
+            natija = "soni_mos_emas"
+            ogoh.append("Soni o'qilmadi: " + ", ".join(xato_matnlar))
+        elif excel_soni is None:
             natija = "soni_mos_emas"
             ogoh.append("Soni ko'rsatilmagan")
         elif excel_soni != jami or any(q.soni is not None and q.soni < 0 for q in qs):
@@ -260,16 +335,25 @@ def tahlil(imp) -> Korib:
 
         if natija != "soni_mos_emas":
             for q in qs:
-                nom = norm(q.bolim)
+                nom = _bolim_kalit(q.bolim)
                 if nom and nom not in bolimlar:
                     bolimlar[nom] = bolim_pk.get(nom)
-                    korinish = " ".join(q.bolim.split())
+                    korinish = _bolim_korinish(q.bolim)
                     bolim_nomlari[nom] = korinish[:1].upper() + korinish[1:]
+
+        joriy_korinish = [
+            (bolim_asl.get(b, "") if b is not None else "", joriy_mol_ism.get(m, "") if m is not None else "",
+             _holat_nomi(h), s)
+            for b, m, h, s in joriy_qatorlar[av_id]
+        ]
+        xavf = _xavfli_ozgarishlar(joriy_qatorlar[av_id], maqsad, joriy_mol_ism) if natija == "yoziladi" else []
+        ogoh.extend(xavf)
 
         avlar.append(AVNatija(
             av_id=av_id, inv=av.inv_raqam, nomi_1c=av.nomi, nomi_excel=qs[0].nomi, qoldiq=jami,
             excel_soni=excel_soni, maqsad=dict(maqsad), natija=natija,
             qator_nolar=[q.qator_no for q in qs], ogohlantirishlar=ogoh,
+            joriy=joriy_korinish, mol_holat_ozgaradi=bool(xavf),
         ))
 
     return Korib(avlar=avlar, topilmadi=topilmadi, bolimlar=bolimlar, bolim_nomlari=bolim_nomlari)

@@ -282,3 +282,100 @@ def test_javobgar_bosh_qoldirilgan(filial, av_yarat, imp_yarat, xodim_yarat):
     [n] = tahlil(imp).avlar
     assert n.maqsad == {("", None, "ishlatilmoqda"): 1}
     assert n.natija == "ozgarmaydi"
+
+
+# --- O'qilmagan soni (M2) ---
+
+def test_soni_oqilmadi_yagona_qator_qoldiqni_olmaydi(filial, av_yarat, imp_yarat):
+    av_yarat(filial, "INV_1", "Stul", 3)
+    [n] = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "soni_xato": "ikkita"}])).avlar
+    assert n.natija == "soni_mos_emas"
+    assert n.excel_soni is None
+    assert n.ogohlantirishlar == ["Soni o'qilmadi: ikkita"]
+
+
+def test_soni_oqilmadi_bir_necha_qator(filial, av_yarat, imp_yarat):
+    av_yarat(filial, "INV_1", "Stul", 3)
+    [n] = tahlil(imp_yarat(filial, [
+        {"inv": "INV_1", "nomi": "Stul", "soni": SON(2)},
+        {"inv": "INV_1", "nomi": "Stul", "soni_xato": "0.1234"},
+    ])).avlar
+    assert n.natija == "soni_mos_emas"
+    assert n.ogohlantirishlar == ["Soni o'qilmadi: 0.1234"]
+
+
+# --- Nofaol bo'lim va uzun nom (I2) ---
+
+def test_nofaol_bolim_ota_nofaol_yangi_ildiz(filial, av_yarat, imp_yarat):
+    ota = Bolim.objects.create(filial=filial, nomi="Bino", faol=False)
+    Bolim.objects.create(filial=filial, nomi="Ofis", ota=ota, faol=False)
+    av_yarat(filial, "INV_1", "Stul", 1)
+    korib = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "bolim": "Ofis"}]))
+    assert korib.bolimlar == {"ofis": None}
+
+
+def test_nofaol_bolim_ota_faol_moslanadi(filial, av_yarat, imp_yarat):
+    ota = Bolim.objects.create(filial=filial, nomi="Bino")
+    ofis = Bolim.objects.create(filial=filial, nomi="Ofis", ota=ota, faol=False)
+    av_yarat(filial, "INV_1", "Stul", 1)
+    korib = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "bolim": "Ofis"}]))
+    assert korib.bolimlar == {"ofis": ofis.pk}
+
+
+def test_nofaol_bobo_nofaol_yangi_ildiz(filial, av_yarat, imp_yarat):
+    bobo = Bolim.objects.create(filial=filial, nomi="Bino", faol=False)
+    ota = Bolim.objects.create(filial=filial, nomi="Qavat", ota=bobo)
+    Bolim.objects.create(filial=filial, nomi="Ofis", ota=ota, faol=False)
+    av_yarat(filial, "INV_1", "Stul", 1)
+    korib = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "bolim": "Ofis"}]))
+    assert korib.bolimlar == {"ofis": None}
+
+
+def test_uzun_bolim_nomi_qirqiladi(filial, av_yarat, imp_yarat):
+    av_yarat(filial, "INV_1", "Stul", 1)
+    nom = "Xona " + "a" * 300
+    korib = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "bolim": nom}]))
+    [(kalit, pk)] = korib.bolimlar.items()
+    assert pk is None and kalit == norm(nom[:255])
+    assert korib.bolim_nomlari[kalit] == nom[:255]
+    assert list(korib.avlar[0].maqsad) == [(kalit, None, "ishlatilmoqda")]
+
+
+# --- Joriy holat va ogohlantirishlar (I3) ---
+
+def test_joriy_taqsimot_va_mol_holat_ogohlantirishi(filial, av_yarat, imp_yarat, xodim_yarat):
+    x = xodim_yarat("Aliyev Vali", filial)
+    ofis = Bolim.objects.create(filial=filial, nomi="Ofis")
+    av = av_yarat(filial, "INV_1", "Stul", 3)
+    Taqsimot.objects.filter(av=av).update(bolim=ofis, mol=x, holat=Holat.TOPILMADI, soni=2)
+    Taqsimot.objects.create(av=av, filial=filial, holat=Holat.NOSOZ, soni=1)
+    [n] = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "soni": SON(3), "bolim": "Ombor"}])).avlar
+    assert n.natija == "yoziladi"
+    assert n.joriy == [("Ofis", "Aliyev Vali", "topilmadi", SON(2)), ("", "", "nosoz", SON(1))]
+    assert n.mol_holat_ozgaradi
+    assert n.ogohlantirishlar == [
+        "Joriy МОЛ olib tashlanadi: Aliyev Vali (2)",
+        "Joriy holat o'zgaradi: topilmadi (2)",
+    ]
+
+
+def test_boshqa_molga_otkazish_ogohlantiradi(filial, av_yarat, imp_yarat, xodim_yarat):
+    x = xodim_yarat("Aliyev Vali", filial)
+    xodim_yarat("Karimov Bobur", filial)
+    av = av_yarat(filial, "INV_1", "Stul", 1)
+    Taqsimot.objects.filter(av=av).update(mol=x)
+    [n] = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "javobgar": "Karimov Bobur"}])).avlar
+    assert n.natija == "yoziladi" and n.mol_holat_ozgaradi
+    assert n.ogohlantirishlar == ["Joriy МОЛ olib tashlanadi: Aliyev Vali (1)"]
+
+
+def test_oddiy_ozgarish_ogohlantirmaydi(filial, av_yarat, imp_yarat, xodim_yarat):
+    x = xodim_yarat("Aliyev Vali", filial)
+    av = av_yarat(filial, "INV_1", "Stul", 2)
+    Taqsimot.objects.filter(av=av).update(mol=x, holat=Holat.NOSOZ)
+    [n] = tahlil(imp_yarat(filial, [
+        {"inv": "INV_1", "nomi": "Stul", "soni": SON(2), "bolim": "Ofis", "javobgar": "Aliyev Vali", "holat": "Soz"},
+    ])).avlar
+    assert n.natija == "yoziladi"
+    assert n.joriy == [("", "Aliyev Vali", "nosoz", SON(2))]
+    assert not n.mol_holat_ozgaradi and n.ogohlantirishlar == []

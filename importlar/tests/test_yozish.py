@@ -347,3 +347,66 @@ def test_reviziya_qulfi_tekshiruvdan_oldin(filial, kim, av_yarat, imp_yarat):
     sinxron = next(i for i, s in enumerate(sqllar) if "pg_try_advisory_xact_lock(7310001)" in s)
     reviziya = next(i for i, s in enumerate(sqllar) if 'FROM "reviziya_reviziya"' in s)
     assert sinxron < qulf < reviziya
+
+
+def test_nofaol_ota_ostidagi_nofaol_bolim_yangi_ildiz(filial, kim, av_yarat, imp_yarat):
+    ota = Bolim.objects.create(filial=filial, nomi="Bino", faol=False)
+    eski = Bolim.objects.create(filial=filial, nomi="Ofis", ota=ota, faol=False)
+    av = av_yarat(filial, "INV-1", "Stol", "1")
+    natija = bajar(imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": "ofis"}]), kim)
+    eski.refresh_from_db()
+    assert not eski.faol
+    t = Taqsimot.objects.get(av=av, filial=filial)
+    assert t.bolim != eski and t.bolim.ota is None and t.bolim.faol and t.bolim.nomi == "Ofis"
+    assert natija["yozildi"] == 1 and natija["yangi_bolimlar"] == ["Ofis"]
+
+
+def test_uzun_bolim_nomi_qirqilib_yaratiladi(filial, kim, av_yarat, imp_yarat):
+    av = av_yarat(filial, "INV-1", "Stol", "1")
+    nom = "Xona " + "b" * 300
+    natija = bajar(imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": nom}]), kim)
+    t = Taqsimot.objects.get(av=av, filial=filial)
+    assert t.bolim.nomi == nom[:255] and natija["yozildi"] == 1
+    # Qayta import shu bo'limga moslanadi — yangi bo'lim yaratilmaydi
+    natija2 = bajar(imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": nom}]), kim)
+    assert natija2["ozgarmadi"] == 1 and Bolim.objects.count() == 1
+
+
+def test_bolim_yaratish_xatosi_nom_bilan(filial, kim, av_yarat, imp_yarat, monkeypatch):
+    from vositalar.amallar import AmalXato
+
+    def xato(*a, **k):
+        raise AmalXato("Ota bo'lim faol emas.")
+
+    monkeypatch.setattr("importlar.yozish.bolim_saqla", xato)
+    av_yarat(filial, "INV-1", "Stol", "1")
+    imp = imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": "ofis"}])
+    with pytest.raises(ImportXato) as e:
+        bajar(imp, kim)
+    assert str(e.value) == "Bo'lim «Ofis»: Ota bo'lim faol emas."
+    imp.refresh_from_db()
+    assert imp.holat == ExcelImport.Holat.QORALAMA
+
+
+def test_bolim_faollashtirish_xatosi_nom_bilan(filial, kim, av_yarat, imp_yarat, monkeypatch):
+    from vositalar.amallar import AmalXato
+
+    def xato(*a, **k):
+        raise AmalXato("Avval ota bo'limni faollashtiring.")
+
+    monkeypatch.setattr("importlar.yozish.bolim_faollashtir", xato)
+    Bolim.objects.create(filial=filial, nomi="Ofis", faol=False)
+    av_yarat(filial, "INV-1", "Stol", "1")
+    imp = imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": "ofis"}])
+    with pytest.raises(ImportXato, match="^Bo'lim «Ofis»: Avval ota bo'limni faollashtiring.$"):
+        bajar(imp, kim)
+
+
+def test_soni_oqilmadi_otkaziladi(filial, kim, av_yarat, imp_yarat):
+    av = av_yarat(filial, "INV-1", "Stol", "1")
+    natija = bajar(imp_yarat(filial, [
+        {"inv": "INV-1", "nomi": "Stol", "soni_xato": "bir", "bolim": "ofis"},
+    ]), kim)
+    assert natija["yozildi"] == 0 and natija["soni_mos_emas"] == 1
+    assert natija["otkazildi"] == [[5, "INV-1", "Stol", "Soni o'qilmadi: bir"]]
+    assert Taqsimot.objects.get(av=av, filial=filial).bolim is None
