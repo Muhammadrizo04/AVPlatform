@@ -285,3 +285,65 @@ def test_buzilgan_invariant_tuzatiladi(filial, kim, av_yarat, imp_yarat):
     assert sorted((h.soni, h.yangi_holat) for h in TaqsimotHarakat.objects.filter(av=av)) == [
         (1, ""), (2, "ishlatilmoqda"),
     ]
+
+
+def test_oraliqda_maqsadga_kelgan_ozgarmadi(filial, kim, av_yarat, imp_yarat, monkeypatch):
+    """`tahlil` dan keyin, qatorlar qulflanguncha boshqa amal taqsimotni aynan maqsadga keltirgan bo'lsa: AV
+    «ozgarmadi», harakat yozilmaydi va unga kerak bo'lgan nofaol bo'lim faollashtirilmaydi."""
+    from importlar import yozish
+
+    av = av_yarat(filial, "INV-1", "Stol", "1")
+    ofis = Bolim.objects.create(filial=filial, nomi="Ofis", faol=False)
+    imp = imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": "Ofis"}])
+    asl = yozish.tahlil
+
+    def tahlil_va_boshqa_amal(i):
+        korib = asl(i)
+        assert korib.avlar[0].natija == "yoziladi"
+        Taqsimot.objects.filter(av=av, filial=filial).update(bolim=ofis)
+        return korib
+
+    monkeypatch.setattr(yozish, "tahlil", tahlil_va_boshqa_amal)
+    natija = bajar(imp, kim)
+    assert natija["ozgarmadi"] == 1 and natija["yozildi"] == 0 and natija["yangi_bolimlar"] == []
+    assert not TaqsimotHarakat.objects.exists()
+    ofis.refresh_from_db()
+    assert not ofis.faol
+
+
+def test_qatorlar_bitta_sorovda_pk_tartibida_qulflanadi(filial, kim, av_yarat, imp_yarat):
+    """Deadlock bo'lmasligi uchun: yoziladigan AV'larning taqsimot qatorlari bitta `FOR UPDATE` so'rovida,
+    pk tartibida qulflanadi (mol/chiqim/reviziya yozuvchilari bilan bir xil tartib)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    av_yarat(filial, "INV-1", "Stol", "1")
+    av_yarat(filial, "INV-2", "Stul", "1")
+    imp = imp_yarat(filial, [
+        {"inv": "INV-2", "nomi": "Stul", "soni": "1", "bolim": "Ofis"},
+        {"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": "Ombor"},
+    ])
+    with CaptureQueriesContext(connection) as sorovlar:
+        assert bajar(imp, kim)["yozildi"] == 2
+    qulf = [
+        q["sql"] for q in sorovlar.captured_queries
+        if "FOR UPDATE" in q["sql"] and 'FROM "vositalar_taqsimot"' in q["sql"]
+    ]
+    assert len(qulf) == 1
+    assert 'ORDER BY "vositalar_taqsimot"."id" ASC' in qulf[0]
+
+
+def test_reviziya_qulfi_tekshiruvdan_oldin(filial, kim, av_yarat, imp_yarat):
+    """Ochiq reviziya tekshiruvi `reviziya_och` bilan bir xil qulf (7310003) ostida — poyga bo'lmaydi."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    av_yarat(filial, "INV-1", "Stol", "1")
+    imp = imp_yarat(filial, [{"inv": "INV-1", "nomi": "Stol", "soni": "1", "bolim": "Ofis"}])
+    with CaptureQueriesContext(connection) as sorovlar:
+        bajar(imp, kim)
+    sqllar = [q["sql"] for q in sorovlar.captured_queries]
+    qulf = next(i for i, s in enumerate(sqllar) if "pg_advisory_xact_lock(7310003)" in s)
+    sinxron = next(i for i, s in enumerate(sqllar) if "pg_try_advisory_xact_lock(7310001)" in s)
+    reviziya = next(i for i, s in enumerate(sqllar) if 'FROM "reviziya_reviziya"' in s)
+    assert sinxron < qulf < reviziya

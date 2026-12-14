@@ -1,8 +1,11 @@
 """Excel import qoralamasini bitta tranzaksiyada taqsimotga (bo'lim, МОЛ, holat) va kartochka izohiga yozish.
 
-Tartib: import qatori qulflanadi -> sinxron qulfi (`pg_try_advisory_xact_lock(7310001)`) -> ochiq reviziya
-tekshiruvi -> `tahlil` yangi qoldiq bilan qayta -> kerakli bo'limlar -> har AV taqsimoti maqsadga keltiriladi
-(qatorlar pk tartibida `select_for_update`, `vositalar.amallar` bilan bir xil) -> izoh -> natija.
+Tartib: import qatori qulflanadi -> sinxron qulfi (`pg_try_advisory_xact_lock(7310001)`) -> reviziya qulfi
+(`pg_advisory_xact_lock(7310003)`, `reviziya_och` bilan bir xil) va ochiq reviziya tekshiruvi -> `tahlil` yangi
+qoldiq bilan qayta -> yoziladigan AV'larning barcha taqsimot qatorlari BITTA so'rovda pk tartibida
+`select_for_update` (`mol.servis`, `chiqimlar.servis`, `reviziya.qollash` bilan bir xil tartib — deadlock
+bo'lmaydi) -> qulflangan qatorlar maqsad bilan solishtiriladi -> kerakli bo'limlar -> taqsimot maqsadga
+keltiriladi -> izoh -> natija.
 Xato (`ImportXato`) butun tranzaksiyani bekor qiladi — hech narsa yozilmaydi.
 """
 from collections import defaultdict
@@ -15,6 +18,7 @@ from django.utils import timezone
 from jurnal.yoz import yoz
 from onec.models import AVQoldiq, Xodim
 from reviziya.models import Reviziya
+from reviziya.servis import RV_RAQAM_QULFI
 from vositalar.amallar import AmalXato
 from vositalar.bolimlar import bolim_faollashtir, bolim_saqla
 from vositalar.models import AVKartochka, Bolim, Taqsimot, TaqsimotHarakat
@@ -42,6 +46,8 @@ def bajar(imp: ExcelImport, kim) -> dict:
             kursor.execute("SELECT pg_try_advisory_xact_lock(%s)", [SINXRON_QULFI])
             if not kursor.fetchone()[0]:
                 raise ImportXato("1C sinxron ishlayapti, birozdan keyin qayta urinib ko'ring.")
+            # Reviziya ochilishi bilan poyga bo'lmasin: `reviziya_och` shu qulf ostida ochadi
+            kursor.execute("SELECT pg_advisory_xact_lock(%s)", [RV_RAQAM_QULFI])
         rv = Reviziya.objects.filter(filial=imp_db.filial, holat=Reviziya.Holat.OCHIQ).order_by("raqam").first()
         if rv is not None:
             raise ImportXato(f"Filialda ochiq reviziya bor: {rv.nomi}. Avval uni yakunlang.")
@@ -96,6 +102,25 @@ def _yoz(imp: ExcelImport, kim) -> dict:
             qolgan.append(avn)
     yoziladi = qolgan
 
+    # Yoziladigan AV'larning barcha qatorlari bitta so'rovda, pk tartibida qulflanadi
+    qulflangan = defaultdict(list)
+    for t in Taqsimot.objects.select_for_update().filter(
+        filial=filial, av_id__in=[avn.av_id for avn in yoziladi]
+    ).order_by("pk"):
+        qulflangan[t.av_id].append(t)
+
+    # Qulflangan qatorlar maqsadga teng bo'lsa (oraliqda boshqa amal keltirgan) — ozgarmadi; bo'lim kerak emas.
+    # Yangi bo'lim kerak bo'lgan joy joriy qatorlarda bo'la olmaydi, demak bunday AV albatta yoziladi.
+    qolgan = []
+    for avn in yoziladi:
+        maqsad = _maqsad(avn, korib.bolimlar)
+        joriy = {(t.bolim_id, t.mol_id, t.holat): t.soni for t in qulflangan[avn.av_id]}
+        if maqsad is not None and maqsad == joriy:
+            ozgarmaydi.append(avn)
+        else:
+            qolgan.append(avn)
+    yoziladi = qolgan
+
     # Bo'limlar: faqat yoziladigan AV'larga kerak bo'lganlari; yangisi yaratiladi, nofaoli faollashtiriladi
     kerakli = list(dict.fromkeys(k[0] for avn in yoziladi for k in avn.maqsad if k[0]))
     bolim_id = {}
@@ -111,15 +136,9 @@ def _yoz(imp: ExcelImport, kim) -> dict:
                 bolim_faollashtir(bolim, kim)
         bolim_id[nom] = bolim.pk
 
-    yozildi = 0
     for avn in yoziladi:
-        maqsad = defaultdict(Decimal)
-        for (nom, mol_id, holat), soni in avn.maqsad.items():
-            maqsad[(bolim_id[nom] if nom else None, mol_id, holat)] += soni
-        if _keltir(avn.av_id, filial.pk, dict(maqsad), kim, hujjat_izoh):
-            yozildi += 1
-        else:
-            ozgarmaydi.append(avn)  # oraliqda boshqa amal taqsimotni aynan maqsadga keltirgan
+        _keltir(avn.av_id, filial.pk, qulflangan[avn.av_id], _maqsad(avn, bolim_id), kim, hujjat_izoh)
+    yozildi = len(yoziladi)
 
     izoh_yozildi = sum(_izoh(avn, qator_boyicha, kim) for avn in yoziladi + ozgarmaydi)
     otkazildi.sort(key=lambda r: r[0])
@@ -138,15 +157,23 @@ def _otkaz(avn, sabab: str) -> list:
     return [avn.qator_nolar[0], avn.inv, avn.nomi_excel, sabab]
 
 
-def _keltir(av_id, filial_id, maqsad: dict, kim, hujjat_izoh: str) -> bool:
-    """(AV, filial) taqsimotini `maqsad` {(bolim_id, mol_id, holat): soni} ga keltiradi. O'zgardimi — qaytaradi."""
-    qatorlar = list(
-        Taqsimot.objects.select_for_update().filter(av_id=av_id, filial_id=filial_id).order_by("pk")
-    )
+def _maqsad(avn, bolim_id: dict) -> dict | None:
+    """AV maqsadi {(bolim_id, mol_id, holat): soni}; `bolim_id` — norm nom -> pk. Biror nomning pk'si hali yo'q
+    (yangi bo'lim) bo'lsa — None."""
+    maqsad = defaultdict(Decimal)
+    for (nom, mol_id, holat), soni in avn.maqsad.items():
+        pk = bolim_id.get(nom) if nom else None
+        if nom and pk is None:
+            return None
+        maqsad[(pk, mol_id, holat)] += soni
+    return dict(maqsad)
+
+
+def _keltir(av_id, filial_id, qatorlar: list, maqsad: dict, kim, hujjat_izoh: str) -> None:
+    """(AV, filial) taqsimotini `maqsad` {(bolim_id, mol_id, holat): soni} ga keltiradi. `qatorlar` — shu juftning
+    chaqiruvchi qulflagan barcha qatorlari."""
     joriy = {(t.bolim_id, t.mol_id, t.holat): t for t in qatorlar}
     joriy_soni = {j: t.soni for j, t in joriy.items()}
-    if joriy_soni == maqsad:
-        return False
 
     ortiqcha = {j: s - maqsad.get(j, NOL) for j, s in joriy_soni.items() if s > maqsad.get(j, NOL)}
     kam = {j: s - joriy_soni.get(j, NOL) for j, s in maqsad.items() if s > joriy_soni.get(j, NOL)}
@@ -202,7 +229,6 @@ def _keltir(av_id, filial_id, maqsad: dict, kim, hujjat_izoh: str) -> bool:
     qoldiq = AVQoldiq.objects.filter(av_id=av_id, filial_id=filial_id).aggregate(s=Sum("soni"))["s"] or NOL
     if jami != qoldiq:
         raise ImportXato("Taqsimot yig'indisi 1C qoldig'iga teng bo'lmay qoldi; import bekor qilindi.")
-    return True
 
 
 def _izoh(avn, qator_boyicha: dict, kim) -> bool:
