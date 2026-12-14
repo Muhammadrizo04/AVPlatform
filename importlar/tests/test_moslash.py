@@ -354,7 +354,7 @@ def test_joriy_taqsimot_va_mol_holat_ogohlantirishi(filial, av_yarat, imp_yarat,
     assert n.joriy == [("Ofis", "Aliyev Vali", "topilmadi", SON(2)), ("", "", "nosoz", SON(1))]
     assert n.mol_holat_ozgaradi
     assert n.ogohlantirishlar == [
-        "Joriy МОЛ olib tashlanadi: Aliyev Vali (2)",
+        "Joriy javobgar olib tashlanadi: Aliyev Vali (2)",
         "Joriy holat o'zgaradi: topilmadi (2)",
     ]
 
@@ -366,7 +366,7 @@ def test_boshqa_molga_otkazish_ogohlantiradi(filial, av_yarat, imp_yarat, xodim_
     Taqsimot.objects.filter(av=av).update(mol=x)
     [n] = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stul", "javobgar": "Karimov Bobur"}])).avlar
     assert n.natija == "yoziladi" and n.mol_holat_ozgaradi
-    assert n.ogohlantirishlar == ["Joriy МОЛ olib tashlanadi: Aliyev Vali (1)"]
+    assert n.ogohlantirishlar == ["Joriy javobgar olib tashlanadi: Aliyev Vali (1)"]
 
 
 def test_oddiy_ozgarish_ogohlantirmaydi(filial, av_yarat, imp_yarat, xodim_yarat):

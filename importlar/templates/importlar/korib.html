@@ -60,10 +60,12 @@
   <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">O'zgarmaydi (AV)</div><div class="fs-3 fw-semibold">{{ xulosa.ozgarmaydi }}</div></div></div></div>
   <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Soni mos emas (AV)</div><div class="fs-3 fw-semibold{% if xulosa.soni_mos_emas %} text-warning{% endif %}">{{ xulosa.soni_mos_emas }}</div></div></div></div>
   <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Topilmadi (qator)</div><div class="fs-3 fw-semibold{% if xulosa.topilmadi %} text-danger{% endif %}">{{ xulosa.topilmadi }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Javobgar/holat o'zgaradi (AV)</div><div class="fs-3 fw-semibold{% if xulosa.mol_holat_ozgaradi %} text-warning{% endif %}">{{ xulosa.mol_holat_ozgaradi }}</div></div></div></div>
 </div>
 
 <form method="post" action="{% url 'importlar:korib' imp.pk %}" id="tanlov-forma">
   {% csrf_token %}
+  {% if muammoli %}<input type="hidden" name="filtr" value="muammoli">{% endif %}
   <div class="card mb-4">
     <div class="card-header fw-semibold">Javobgarlar ({{ javobgarlar|length }})</div>
     <div class="table-responsive">
@@ -124,11 +126,11 @@
           <td class="son">{{ r.qator_no }}</td>
           <td class="text-nowrap">{{ r.inv|default:"—" }}</td>
           <td>{{ r.nomi_excel }}{% if r.av_id and r.nomi_1c != r.nomi_excel %}<div class="small text-body-secondary">1C: <a href="{% url 'vositalar:kartochka' r.av_id %}">{{ r.nomi_1c }}</a></div>{% endif %}</td>
-          <td class="son text-nowrap">{% if r.soni_excel is None %}—{% else %}{{ r.soni_excel|son }}{% endif %} / {% if r.soni_1c is None %}—{% else %}{{ r.soni_1c|son }}{% endif %}</td>
+          <td class="son text-nowrap">{% if r.soni_xato %}<span class="text-danger">«{{ r.soni_xato }}»</span>{% elif r.soni_excel is None %}—{% else %}{{ r.soni_excel|son }}{% endif %} / {% if r.soni_1c is None %}—{% else %}{{ r.soni_1c|son }}{% endif %}</td>
           <td>{{ r.bolim|default:"—" }}</td>
           <td>{{ r.javobgar|default:"—" }}</td>
           <td>{{ r.holat|default:"—" }}</td>
-          <td><span class="badge {{ r.natija_rangi }}">{{ r.natija_nomi }}</span>{% for o in r.izohlar %}<div class="small text-body-secondary">{{ o }}</div>{% endfor %}</td>
+          <td><span class="badge {{ r.natija_rangi }}">{{ r.natija_nomi }}</span>{% if r.mol_holat_ozgaradi %} <span class="badge bg-warning text-dark">Javobgar/holat o'zgaradi</span>{% endif %}{% if r.joriy %}<div class="small">{{ r.joriy }}</div>{% endif %}{% for o in r.izohlar %}<div class="small text-body-secondary">{{ o }}</div>{% endfor %}</td>
         </tr>
       {% empty %}
         <tr><td colspan="8" class="text-body-secondary">{% if muammoli %}Muammoli qator yo'q.{% else %}Qatorlar yo'q.{% endif %}</td></tr>
@@ -140,7 +142,7 @@
 
   <div class="d-flex flex-wrap gap-2 mb-4">
     <button type="submit" class="btn btn-primary" formaction="{% url 'importlar:bajar' imp.pk %}"
-      data-tasdiq="Taqsimot Excel bo'yicha yozilsinmi? {{ xulosa.yoziladi }} ta AV o'zgaradi; javobgar tanlovlari ham saqlanadi."
+      data-tasdiq="Taqsimot Excel bo'yicha yozilsinmi? {{ xulosa.yoziladi }} ta AV o'zgaradi{% if xulosa.mol_holat_ozgaradi %}, ulardan {{ xulosa.mol_holat_ozgaradi }} tasida joriy javobgar yoki holat almashadi{% endif %}; javobgar tanlovlari ham saqlanadi."
       data-tasdiq-tugma="Import qilish"><i class="cil-check me-1"></i>Import qilish</button>
     <button type="submit" class="btn btn-outline-danger" form="bekor-forma">Bekor qilish</button>
   </div>

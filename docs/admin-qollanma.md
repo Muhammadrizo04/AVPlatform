@@ -394,8 +394,13 @@ Import yangi AV yaratmaydi va 1C ma'lumotini o'zgartirmaydi.
 
 **Qadamlar**
 1. Panel → «Excel import». Filialni tanlang va `.xlsx` faylni yuklang (ko'pi bilan 5 MB; fayl diskka saqlanmaydi).
+   «Asosiy reyestr» varag'ida «Inventar raqami», «Asosiy vosita», «Miqdori», «Joylashgan bo'lim/xona»,
+   «Javobgar shaxs F.I.Sh.» va «Holati» ustunlari bo'lishi shart («Izoh» ixtiyoriy); biri yo'q bo'lsa fayl rad etiladi.
 2. Ko'rib chiqish sahifasida xulosa chiqadi: yoziladi, o'zgarmaydi, soni mos emas, topilmadi. Muammoli qatorlar
    birinchi turadi («Faqat muammolilar» filtri bor). Excel'dagi yangi bo'limlar ham shu yerda ko'rinadi.
+   Yoziladigan har AV yonida hozirgi taqsimoti («Joriy: bo'lim · javobgar · holat (soni)») chiqadi; import mavjud javobgarni
+   olib tashlasa yoki «topilmadi», «ta'mirda», «zaxirada», «hisobdan chiqarishga» holatini o'zgartirsa —
+   «Javobgar/holat o'zgaradi» belgisi va xulosada ularning soni.
 3. Javobgarlarni tanlang: har bir Excel'dagi ism uchun taklif qilingan xodim (aniq / taxminiy / topilmadi) ko'rsatiladi.
    Xodimni ro'yxatdan o'zgartiring yoki bo'sh qoldiring. «Saqlash» tanlovni saqlaydi.
 4. «Import qilish»ni bosing. Natija (yozildi, o'zgarmadi, o'tkazib yuborilganlar sababi bilan) shu sahifada qoladi.
@@ -410,6 +415,9 @@ bo'lsa. Excel'dagi yangi bo'limlar filialda avtomatik yaratiladi (nofaol bo'lim 
 **Qoidalar**
 - Inv. raqam faqat tanlangan filial ichida qidiriladi. Inv. raqam takrorlansa, qator nom bo'yicha aniqlanadi; aniqlanmasa yozilmaydi.
 - Excel'dagi soni 1C qoldig'iga teng bo'lmagan AV o'tkazib yuboriladi (Taqsimot yig'indisi 1C qoldig'iga teng turishi shart).
+  «Miqdori» son sifatida o'qilmasa (matn, 3 kasrdan ko'p) — AV «Soni o'qilmadi» sababi bilan o'tkaziladi.
+- Nofaol bo'lim faqat uning barcha yuqori bo'limlari faol bo'lsa qayta yoqiladi; aks holda shu nomli yangi bo'lim
+  yaratiladi. 255 belgidan uzun bo'lim nomi qisqartiriladi.
   1C qoldig'i qoralama tuzilgandan keyin o'zgargan bo'lsa ham, yozish paytida qayta tekshiriladi.
 - Filialda topilmagan qatorlar ro'yxat qilib ko'rsatiladi; ular yozilmaydi.
 - Filialda ochiq reviziya bo'lsa yoki 1C sinxron ishlayotgan bo'lsa, import rad etiladi: reviziyani yakunlang yoki

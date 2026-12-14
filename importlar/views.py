@@ -1,6 +1,7 @@
 """Excel import sahifalari: yuklash -> ko'rib chiqish (javobgar tanlovi) -> bajarish / bekor qilish."""
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
@@ -11,7 +12,7 @@ from reviziya.models import Reviziya
 
 from .forms import YuklashForma
 from .models import ExcelImport
-from .moslash import javobgarlar_taklifi, tahlil
+from .moslash import _son, javobgarlar_taklifi, tahlil
 from .oqish import ExcelQator, OqishXato, oqi
 from .yozish import ImportXato, bajar
 
@@ -154,8 +155,18 @@ def _javobgarlar(imp: ExcelImport, qatorlar: list[ExcelQator], yorliqlar: dict[i
     return natija
 
 
+def _joriy_matn(avn) -> str:
+    """«Joriy: Ofis · Aliyev · ishlatilmoqda (2); ...» — yoziladigan AV ning hozirgi taqsimoti."""
+    if not avn.joriy:
+        return "Joriy: taqsimot yo'q"
+    return "Joriy: " + "; ".join(
+        f"{bolim or '—'} · {mol or '—'} · {holat} ({_son(soni)})" for bolim, mol, holat, soni in avn.joriy
+    )
+
+
 def _qatorlar(qatorlar: list[ExcelQator], korib) -> list[dict]:
-    """Excel qatorlari natija bilan; muammolilar birinchi (topilmadi, soni mos emas, ogohlantirishli)."""
+    """Excel qatorlari natija bilan; muammolilar birinchi (topilmadi, soni mos emas, ogohlantirishli).
+    Yoziladigan AV ning joriy taqsimoti uning birinchi qatorida ko'rsatiladi."""
     holat = {}
     for qator_no, _inv, _nomi, sabab in korib.topilmadi:
         holat[qator_no] = ("topilmadi", None, [sabab])
@@ -166,12 +177,15 @@ def _qatorlar(qatorlar: list[ExcelQator], korib) -> list[dict]:
     for q in qatorlar:
         tur, avn, izohlar = holat.get(q.qator_no, ("topilmadi", None, []))
         tartib = {"topilmadi": 0, "soni_mos_emas": 1}.get(tur, 2 if izohlar else 3)
+        birinchi = avn is not None and avn.qator_nolar[0] == q.qator_no
         natija.append({
             "tartib": tartib, "qator_no": q.qator_no, "inv": q.inv, "nomi_excel": q.nomi,
             "nomi_1c": avn.nomi_1c if avn else "", "soni_excel": q.soni, "soni_1c": avn.qoldiq if avn else None,
             "bolim": q.bolim, "javobgar": q.javobgar, "holat": q.holat, "natija": tur,
             "natija_nomi": NATIJA_NOMI[tur], "natija_rangi": NATIJA_RANGI[tur], "izohlar": izohlar,
-            "av_id": avn.av_id if avn else None,
+            "av_id": avn.av_id if avn else None, "soni_xato": q.soni_xato,
+            "joriy": _joriy_matn(avn) if birinchi and tur == "yoziladi" else "",
+            "mol_holat_ozgaradi": bool(avn and avn.mol_holat_ozgaradi),
         })
     natija.sort(key=lambda r: (r["tartib"], r["qator_no"]))
     return natija
@@ -185,6 +199,9 @@ def korib(request, pk):
             messages.error(request, "Bu import qoralama emas — tanlov saqlanmadi.")
         elif _tanlov_saqla(request, imp):
             messages.success(request, "Javobgar tanlovi saqlandi.")
+        filtr = request.POST.get("filtr") or request.GET.get("filtr")
+        if filtr == "muammoli":
+            return redirect(reverse("importlar:korib", args=[imp.pk]) + "?filtr=muammoli")
         return redirect("importlar:korib", pk=imp.pk)
 
     kontekst = {"imp": imp}
@@ -202,6 +219,7 @@ def korib(request, pk):
                 "ozgarmaydi": sum(1 for a in avlar if a.natija == "ozgarmaydi"),
                 "soni_mos_emas": sum(1 for a in avlar if a.natija == "soni_mos_emas"),
                 "topilmadi": len(kr.topilmadi),
+                "mol_holat_ozgaradi": sum(1 for a in avlar if a.mol_holat_ozgaradi),
             },
             "javobgarlar": _javobgarlar(imp, qatorlar, yorliqlar),
             "xodim_variantlari": mark_safe(variantlar),  # nomlar escape() qilingan

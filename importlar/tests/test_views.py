@@ -316,3 +316,52 @@ def test_korib_hajmi_44_ism_277_xodim(client, filial, hisobchi):
     hajm = len(javob.content)
     print(f"korib hajmi (44 ism x 277 xodim): {hajm} bayt")
     assert hajm < 150_000
+
+
+def test_korib_joriy_taqsimot_va_ogohlantirish(client, filial, av_yarat, xodim_yarat):
+    from vositalar.models import Bolim, Holat
+    x = xodim_yarat("Karimov Bobur", filial)
+    ofis = Bolim.objects.create(filial=filial, nomi="Eski xona")
+    av = av_yarat(filial, "INV-1", "Stol", "2")
+    Taqsimot.objects.filter(av=av).update(bolim=ofis, mol=x, holat="topilmadi")
+    av_yarat(filial, "INV-2", "Stul", "1")
+    javob = client.post(reverse("importlar:yuklash"), {"filial": filial.pk, "fayl": _fayl([
+        _qator("INV-1", "Stol", soni=2, javobgar=""),
+        _qator("INV-2", "Stul", javobgar=""),
+    ])})
+    sahifa = client.get(javob.url)
+    matn = sahifa.content.decode()
+    assert "Joriy: Eski xona · Karimov Bobur · topilmadi (2)" in matn
+    assert "Joriy: — · — · ishlatilmoqda (1)" in matn
+    assert "Joriy javobgar olib tashlanadi: Karimov Bobur (2)" in matn
+    assert "Joriy holat o&#x27;zgaradi: topilmadi (2)" in matn
+    assert sahifa.context["xulosa"]["mol_holat_ozgaradi"] == 1
+    assert "Javobgar/holat o'zgaradi</span>" in matn
+    qatorlar = {r["inv"]: r for r in sahifa.context["qatorlar"]}
+    assert qatorlar["INV-1"]["mol_holat_ozgaradi"] and not qatorlar["INV-2"]["mol_holat_ozgaradi"]
+
+
+def test_korib_soni_oqilmadi_matni(client, filial, av_yarat):
+    av_yarat(filial, "INV-1", "Stol", "1")
+    javob = client.post(reverse("importlar:yuklash"), {"filial": filial.pk, "fayl": _fayl([
+        _qator("INV-1", "Stol", soni="bitta"),
+    ])})
+    matn = client.get(javob.url).content.decode()
+    assert "Soni o&#x27;qilmadi: bitta" in matn
+    assert "«bitta»</span> / 1" in matn
+
+
+def test_tanlov_saqlash_filtrni_saqlaydi(client, qoralama):
+    imp, av, x = qoralama
+    url = reverse("importlar:korib", args=[imp.pk])
+    javob = client.post(url, {"xodim_0": str(x.pk), "filtr": "muammoli"})
+    assert javob.status_code == 302 and javob.url == url + "?filtr=muammoli"
+    javob = client.post(url + "?filtr=muammoli", {"xodim_0": str(x.pk)})
+    assert javob.url == url + "?filtr=muammoli"
+    javob = client.post(url, {"xodim_0": str(x.pk)})
+    assert javob.url == url
+    javob = client.post(url, {"xodim_0": str(x.pk), "filtr": "<boshqa>"})
+    assert javob.url == url
+    matn = client.get(url + "?filtr=muammoli").content.decode()
+    assert '<input type="hidden" name="filtr" value="muammoli">' in matn
+    assert 'name="filtr"' not in client.get(url).content.decode()

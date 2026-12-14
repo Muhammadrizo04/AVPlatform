@@ -214,7 +214,7 @@ def _xavfli_ozgarishlar(joriy_qatorlar: list, maqsad: dict, mol_ism: dict) -> li
     natija = []
     for m, s in joriy_mol.items():
         if maqsad_mol[m] < s:
-            natija.append(f"Joriy МОЛ olib tashlanadi: {mol_ism.get(m, '?')} ({_son(s - maqsad_mol[m])})")
+            natija.append(f"Joriy javobgar olib tashlanadi: {mol_ism.get(m, '?')} ({_son(s - maqsad_mol[m])})")
     for h, s in joriy_holat.items():
         if maqsad_holat[h] < s:
             natija.append(f"Joriy holat o'zgaradi: {_holat_nomi(h)} ({_son(s - maqsad_holat[h])})")
