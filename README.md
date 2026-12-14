@@ -163,6 +163,7 @@ Haqiqiy 1C bazasiga ulanadigan jonli testlar alohida ishga tushiriladi: `python 
 | `vositalar/` | AV ro'yxati, kartochka, taqsimot, bo'limlar, tarix |
 | `mol/` | Javobgar shaxslar va topshirish-qabul aktlari |
 | `reviziya/` | Inventarizatsiya: panel va revizorning telefon sahifalari |
+| `importlar/` | Excel reyestrni import qilish: bo'lim, МОЛ, holat |
 | `chiqimlar/` | 1C chiqimlarini tasdiqlash |
 | `hisobotlar/` | Hisobotlar, qaydnomalar, tozalash ro'yxatlari |
 | `yorliqlar/` | QR-yorliqlar |

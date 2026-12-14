@@ -32,6 +32,12 @@
 - Reviziyani o'zgartirish: `reviziya.ruxsat` (`ozgartira_oladi`, `ozgartiradigan_shart`); `Sozlama.reviziya_faqat_ozimniki` yoqilsa — faqat admin, ochgan kishi va revizorlari.
 - Reviziya qaydlari AV tarixida (`tur="reviziya"`) filial cheklovi bilan chiqadi (`vositalar/tarix.py`).
 
+## Excel import
+- Ilova `importlar`: `oqish` (Excel -> qatorlar) -> `moslash` (filial ichida AV/bo'lim/xodim bilan moslash, bazaga yozmaydi) -> `yozish` (bitta tranzaksiya). Huquq `import` (admin, hisobchi), sabab `TaqsimotHarakat.Sabab.EXCEL_IMPORT = "excel_import"`.
+- Faqat platforma maydonlari yoziladi (bo'lim, МОЛ, holat, izoh bo'sh bo'lsa); 1C maydonlari va yangi AV — yo'q.
+- Invariant saqlanadi: Excel soni 1C qoldig'iga teng bo'lmagan AV o'tkazib yuboriladi (yozishda qoldiq qayta tekshiriladi).
+- Qulflar: sinxron `7310001` (`pg_try_advisory_xact_lock`, band bo'lsa rad), reviziya `7310003` va ochiq reviziya bo'lsa rad; Taqsimot qatorlari bitta so'rovda pk tartibida `select_for_update`.
+
 ## Buyruqlar
 - Testlar (Windows, lokal): `venv\Scripts\python.exe -m pytest -q` (`.env` shart emas; `config.settings_test`; PostgreSQL rol `av`/`av`, CREATEDB)
 - Sinxron: `python manage.py sinxron` (to'liq: `--toliq`)

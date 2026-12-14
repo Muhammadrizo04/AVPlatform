@@ -384,3 +384,40 @@ Hammasi Excel'ga yuklanadi va chop etiladi. Qaydnomalarda **summali** va **summa
 
 Har kecha 02:30 da ma'lumotlar bazasi va rasmlar serverda zaxiralanadi, zaxiralar 14 kun saqlanadi. Server va tiklash
 tartibi: [ishga-tushirish-windows.md](ishga-tushirish-windows.md).
+
+## 18. Excel import
+
+**Nima uchun:** eski Excel reyestrlardagi bo'lim/xona, javobgar (МОЛ) va holatni AV'larga birdaniga yozish uchun.
+Import yangi AV yaratmaydi va 1C ma'lumotini o'zgartirmaydi.
+
+**Kim foydalanadi:** admin va hisobchi — faqat o'z filiallarida. Boshqa filialning importini ochib bo'lmaydi.
+
+**Qadamlar**
+1. Panel → «Excel import». Filialni tanlang va `.xlsx` faylni yuklang (ko'pi bilan 5 MB; fayl diskka saqlanmaydi).
+2. Ko'rib chiqish sahifasida xulosa chiqadi: yoziladi, o'zgarmaydi, soni mos emas, topilmadi. Muammoli qatorlar
+   birinchi turadi («Faqat muammolilar» filtri bor). Excel'dagi yangi bo'limlar ham shu yerda ko'rinadi.
+3. Javobgarlarni tanlang: har bir Excel'dagi ism uchun taklif qilingan xodim (aniq / taxminiy / topilmadi) ko'rsatiladi.
+   Xodimni ro'yxatdan o'zgartiring yoki bo'sh qoldiring. «Saqlash» tanlovni saqlaydi.
+4. «Import qilish»ni bosing. Natija (yozildi, o'zgarmadi, o'tkazib yuborilganlar sababi bilan) shu sahifada qoladi.
+   Qoralamani «Bekor qilish» bilan tashlab yuborish mumkin; bajarilgan importni bekor qilib bo'lmaydi.
+
+**Nima yoziladi:** AV'ning bo'limi/xonasi, javobgari (МОЛ) va holati; Excel izohi — faqat kartochkaning izohi bo'sh
+bo'lsa. Excel'dagi yangi bo'limlar filialda avtomatik yaratiladi (nofaol bo'lim qayta yoqiladi).
+
+**Nima yozilmaydi:** 1C maydonlari (nomi, inv. raqam, soni, qiymat). Excel'dagi «Lavozimi», «Hujjat raqami» va
+«Qabul qilingan sana» ustunlari ham olinmaydi.
+
+**Qoidalar**
+- Inv. raqam faqat tanlangan filial ichida qidiriladi. Inv. raqam takrorlansa, qator nom bo'yicha aniqlanadi; aniqlanmasa yozilmaydi.
+- Excel'dagi soni 1C qoldig'iga teng bo'lmagan AV o'tkazib yuboriladi (Taqsimot yig'indisi 1C qoldig'iga teng turishi shart).
+  1C qoldig'i qoralama tuzilgandan keyin o'zgargan bo'lsa ham, yozish paytida qayta tekshiriladi.
+- Filialda topilmagan qatorlar ro'yxat qilib ko'rsatiladi; ular yozilmaydi.
+- Filialda ochiq reviziya bo'lsa yoki 1C sinxron ishlayotgan bo'lsa, import rad etiladi: reviziyani yakunlang yoki
+  sinxron tugashini kuting va qayta bosing.
+- Ishdan ketgan xodimni javobgar qilib bo'lmaydi: tanlovda ham, yozish paytida ham tekshiriladi.
+- Importni qayta bajarish xavfsiz: faqat farq qilgan joylar o'zgaradi, ikki marta bosish qayta yozmaydi.
+- Har o'zgarish AV tarixida «Excel import #N» sababi bilan qoladi.
+
+**Amaliy eslatma:** eski Excel fayllardagi javobgar ismlarining ko'pi 1C xodimlar ro'yxatida yo'q. Ularni qo'lda
+tanlang yoki bo'sh qoldiring. Bo'sh qolgan AV'lar javobgarsiz qoladi — keyin ularga javobgarni topshirish akti orqali
+biriktiring (8-bo'lim).
