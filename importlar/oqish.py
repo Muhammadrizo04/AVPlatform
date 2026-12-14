@@ -12,6 +12,12 @@ USTUNLAR = {
     "javo": "javobgar", "hola": "holat", "izoh": "izoh",
 }
 APOSTROFLAR = "'`‘’ʻʼ"
+# majburiy ustunlar (Izoh ixtiyoriy) -> xato matnidagi nomi
+MAJBURIY = {
+    "inv": "Inventar raqami", "nomi": "Asosiy vosita / nomoddiy aktiv nomi", "soni": "Miqdori",
+    "bolim": "Joylashgan bo'lim/xona", "javobgar": "Javobgar shaxs F.I.Sh.", "holat": "Holati",
+}
+SONI_ANIQLIK = Decimal("0.001")  # Taqsimot.soni — 3 kasr
 
 
 class OqishXato(Exception):
@@ -28,6 +34,7 @@ class ExcelQator:
     javobgar: str
     holat: str
     izoh: str
+    soni_xato: str = ""  # bo'sh bo'lmagan, lekin son sifatida o'qilmagan «Miqdori» matni
 
     def json(self) -> dict:
         d = dict(self.__dict__)
@@ -38,6 +45,7 @@ class ExcelQator:
     def jsondan(cls, d: dict) -> "ExcelQator":
         d = dict(d)
         d["soni"] = None if d["soni"] is None else Decimal(d["soni"])
+        d.setdefault("soni_xato", "")  # eski qoralamalarda kalit yo'q
         return cls(**d)
 
 
@@ -50,13 +58,23 @@ def _matn(v) -> str:
     return "" if v is None else str(v).strip()
 
 
-def _soni(v) -> Decimal | None:
-    if v is None or isinstance(v, bool):
-        return None
+def _soni(v) -> tuple[Decimal | None, str]:
+    """(soni, xato matni): bo'sh -> (None, ""); o'qilmagan, cheksiz/NaN yoki 3 kasrdan aniq -> (None, matn)."""
+    matn = _matn(v)
+    if not matn:
+        return None, ""
+    if isinstance(v, bool):
+        return None, matn
     try:
-        return Decimal(str(v).strip())
+        d = Decimal(matn)
+        if not d.is_finite():
+            return None, matn
+        q = d.quantize(SONI_ANIQLIK)
     except InvalidOperation:
-        return None
+        return None, matn
+    if q != d:
+        return None, matn
+    return q, ""
 
 
 def oqi(fayl) -> list[ExcelQator]:
@@ -67,7 +85,9 @@ def oqi(fayl) -> list[ExcelQator]:
         try:
             if VARAQ not in wb.sheetnames:
                 raise OqishXato(f"«{VARAQ}» varag'i topilmadi")
-            qatorlar = list(wb[VARAQ].iter_rows(values_only=True))
+            ws = wb[VARAQ]
+            ws.reset_dimensions()  # fayldagi <dimension> noto'g'ri bo'lishi mumkin — qatorlar qirqilmasin
+            qatorlar = list(ws.iter_rows(values_only=True))
         finally:
             wb.close()
     except OqishXato:
@@ -89,8 +109,9 @@ def oqi(fayl) -> list[ExcelQator]:
         maydon = USTUNLAR.get(_kalit(v)[:4])
         if maydon and maydon not in ustun:
             ustun[maydon] = j
-    if "inv" not in ustun or "nomi" not in ustun:
-        raise OqishXato("«Inventar raqami» yoki «Asosiy vosita» ustuni topilmadi")
+    yoq = [nom for maydon, nom in MAJBURIY.items() if maydon not in ustun]
+    if yoq:
+        raise OqishXato("Ustun topilmadi: " + ", ".join(yoq))
 
     def qiymat(q, maydon):
         j = ustun.get(maydon)
@@ -102,9 +123,10 @@ def oqi(fayl) -> list[ExcelQator]:
         inv, nomi = _matn(qiymat(q, "inv")), _matn(qiymat(q, "nomi"))
         if not inv and not nomi:
             continue
+        soni, soni_xato = _soni(qiymat(q, "soni"))
         natija.append(ExcelQator(
-            qator_no=i + 1, inv=inv, nomi=nomi, soni=_soni(qiymat(q, "soni")),
+            qator_no=i + 1, inv=inv, nomi=nomi, soni=soni,
             bolim=_matn(qiymat(q, "bolim")), javobgar=_matn(qiymat(q, "javobgar")),
-            holat=_matn(qiymat(q, "holat")), izoh=_matn(qiymat(q, "izoh")),
+            holat=_matn(qiymat(q, "holat")), izoh=_matn(qiymat(q, "izoh")), soni_xato=soni_xato,
         ))
     return natija
