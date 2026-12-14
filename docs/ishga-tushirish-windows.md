@@ -107,7 +107,7 @@ E:\AVPlatform\venv\Scripts\python.exe manage.py createsuperuser
 Birinchi administratorga rol bering (`<login>` — yuqorida kiritilgan nom):
 
 ```powershell
-E:\AVPlatform\venv\Scripts\python.exe manage.py shell -c "from django.contrib.auth import get_user_model; from hisoblar.models import Profil, Rol; u = get_user_model().objects.get(username='<login>'); print(Profil.objects.update_or_create(user=u, defaults={'rol': Rol.ADMIN})[0])"
+E:\AVPlatform\venv\Scripts\python.exe manage.py shell -c "from django.contrib.auth import get_user_model; from hisoblar.models import Profil, Rol; u = get_user_model().objects.get(username='<login>'); print(Profil.objects.update_or_create(user=u, defaults={'rol_id': Rol.ADMIN})[0])"
 ```
 
 ## 5. waitress xizmati va IIS sayti

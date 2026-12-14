@@ -19,7 +19,7 @@ KUTILGAN = {
     },
     "hr": KORISH4 | {
         "bosh_sahifa", "akt_yaratish", "akt_tasdiqlash", "akt_bekor", "hisobot",
-        "chiqim_korish", "chiqim_tasdiqlash", "reviziya_korish", "kirim_korish",
+        "chiqim_korish", "reviziya_korish", "kirim_korish",
     },
     "rahbar": KORISH4 | {"bosh_sahifa", "hisobot", "pul_korish", "reviziya_korish"},
     "revizor": {"reviziya_korish", "reviziya_boshqarish", "reviziya_ochish", "reviziya_bekor", "reviziya_otkazish"},

@@ -144,6 +144,7 @@ def royxat(request):
     return render(request, "reviziya/royxat.html", {
         "sahifa": sahifa, "holat": holat, "holatlar": Reviziya.Holat.choices, "saralash": saralash,
         "boshqarish": huquqi_bor(request.user, "reviziya_boshqarish"),
+        "ochish_huquqi": huquqi_bor(request.user, "reviziya_ochish"),
     })
 
 
@@ -301,6 +302,7 @@ def sahifa(request, pk):
     yakunlangan = rv.holat == Reviziya.Holat.YAKUNLANGAN
     ozgartiradi = ozgartira_oladi(request.user, rv)
     boshqarish = huquqi_bor(request.user, "reviziya_boshqarish") and ozgartiradi
+    bekor_huquqi = huquqi_bor(request.user, "reviziya_bekor") and ozgartiradi
     saralash = Saralash(request, VEDOMOST_USTUNLARI)
     skanerlay_oladi = rv.holat == Reviziya.Holat.OCHIQ and ozgartiradi
     satrlar = []
@@ -331,7 +333,7 @@ def sahifa(request, pk):
     return render(request, "reviziya/sahifa.html", {
         "rv": rv, "plitkalar": plitkalar, "satrlar": satrlar, "guruh": guruh, "bolim": bolim, "saralash": saralash,
         "q": request.GET.get("q", ""), "bolimlar": bolimlar, "guruh_nomlari": GURUH_NOMLARI.items(),
-        "boshqarish": boshqarish, "belgilash": skanerlay_oladi,
+        "boshqarish": boshqarish, "bekor_huquqi": bekor_huquqi, "belgilash": skanerlay_oladi,
         "tanlanadigan_bor": any(s.get("belgi") or s["olib"] for s in satrlar),
         "keyingi": request.get_full_path(),
         "belgilangan": belgilangan, "kutilgan": kutilgan, "farqlar": farqlar,

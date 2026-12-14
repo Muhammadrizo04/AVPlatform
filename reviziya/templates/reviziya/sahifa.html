@@ -10,8 +10,10 @@
   {% if skanerlay_oladi %}
   <a href="{% url 'reviziya:mobil_xonalar' rv.pk %}" class="chop-yoq btn btn-primary btn-sm"><i class="cil-qr-code me-1"></i>Boshlash</a>
   {% endif %}
-  {% if boshqarish and rv.holat == "ochiq" %}
+  {% if bekor_huquqi and rv.holat == "ochiq" %}
   <form method="post" action="{% url 'reviziya:bekor' rv.pk %}" class="d-inline chop-yoq" data-tasdiq="Reviziya {{ rv.nomi }} bekor qilinsinmi? Qaydlar saqlanadi, AV'larga hech narsa yozilmaydi." data-tasdiq-tugma="Reviziyani bekor qilish" data-tasdiq-xavfli>{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm"><i class="cil-x me-1"></i>Bekor qilish</button></form>
+  {% endif %}
+  {% if boshqarish and rv.holat == "ochiq" %}
   <form method="post" action="{% url 'reviziya:yakunla' rv.pk %}" class="d-inline chop-yoq" data-tasdiq="Reviziya {{ rv.nomi }} yakunlansinmi? Sanash yopiladi va natija AV'larga yoziladi{% if farqlar.jami %}: {{ farqlar.jami }} ta farq (topilmagan — «Topilmadi», boshqa xonada topilgan — o'sha xonaga, holati boshqa — yangi holatga){% else %} (farq yo'q — AV'lar o'zgarmaydi){% endif %}." data-tasdiq-tugma="Yakunlash">{% csrf_token %}<button type="submit" class="btn btn-success btn-sm"><i class="cil-check-alt me-1"></i>Yakunlash</button></form>
   {% elif boshqarish and rv.holat == "yakunlangan" %}
   <form method="post" action="{% url 'reviziya:ochiqqa' rv.pk %}" class="d-inline chop-yoq" data-tasdiq="Reviziya {{ rv.nomi }} «Ochiq» ga qaytarilsinmi?{% if farqlar.yozilgan %} AV'larga yozilgan {{ farqlar.yozilgan }} ta o'zgarish orqaga qaytariladi.{% endif %} Sanash qayta ochiladi: sonlarni tuzatish mumkin bo'ladi." data-tasdiq-tugma="Ochiqqa qaytarish">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary btn-sm"><i class="cil-action-undo me-1"></i>Ochiqqa qaytarish</button></form>

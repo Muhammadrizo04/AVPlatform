@@ -121,7 +121,7 @@ Huquqlar server tomonida tekshiriladi. Har foydalanuvchi faqat o'ziga biriktiril
    `createsuperuser` rol bermaydi. Administratorga `admin` rolini bering (`<login>` o'rniga yaratgan foydalanuvchi nomingizni yozing):
 
    ```bash
-   python manage.py shell -c "from django.contrib.auth import get_user_model; from hisoblar.models import Profil, Rol; u = get_user_model().objects.get(username='<login>'); Profil.objects.update_or_create(user=u, defaults={'rol': Rol.ADMIN})"
+   python manage.py shell -c "from django.contrib.auth import get_user_model; from hisoblar.models import Profil, Rol; u = get_user_model().objects.get(username='<login>'); Profil.objects.update_or_create(user=u, defaults={'rol_id': Rol.ADMIN})"
    ```
 
 5. 1C'dan birinchi ma'lumotni oling va serverni ishga tushiring:

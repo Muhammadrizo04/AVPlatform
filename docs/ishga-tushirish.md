@@ -77,7 +77,7 @@ sudo -u av /opt/av/venv/bin/python manage.py createsuperuser
 (`<login>` — yuqorida kiritilgan foydalanuvchi nomi):
 
 ```bash
-sudo -u av /opt/av/venv/bin/python manage.py shell -c "from django.contrib.auth import get_user_model; from hisoblar.models import Profil, Rol; u = get_user_model().objects.get(username='<login>'); p, _ = Profil.objects.update_or_create(user=u, defaults={'rol': Rol.ADMIN}); print(p)"
+sudo -u av /opt/av/venv/bin/python manage.py shell -c "from django.contrib.auth import get_user_model; from hisoblar.models import Profil, Rol; u = get_user_model().objects.get(username='<login>'); p, _ = Profil.objects.update_or_create(user=u, defaults={'rol_id': Rol.ADMIN}); print(p)"
 ```
 
 Boshqa foydalanuvchilar (hisobchi, HR, rahbar, revizor) keyin admin panelidan yaratiladi.

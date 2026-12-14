@@ -14,13 +14,18 @@ def _admin(user) -> bool:
     return admin_mi(user)  # Administrator roli (tizim) yoki superuser
 
 
+def _boshqaradi(user) -> bool:
+    """Har qanday reviziyani boshqarish huquqi: yakunlash/qaytarish (`reviziya_boshqarish`) yoki bekor qilish."""
+    return huquqi_bor(user, "reviziya_boshqarish") or huquqi_bor(user, "reviziya_bekor")
+
+
 def ozgartiradigan_shart(user) -> Q:
     """Foydalanuvchi o'zgartira oladigan reviziyalar sharti (`Reviziya` querysetiga; `.distinct()` bilan)."""
     if _admin(user):
         return Q()
     if Sozlama.ol().reviziya_faqat_ozimniki:
         return Q(ochdi=user) | Q(revizorlar=user)
-    if huquqi_bor(user, "reviziya_boshqarish"):
+    if _boshqaradi(user):
         return Q()
     return Q(revizorlar=user)
 
@@ -32,4 +37,4 @@ def ozgartira_oladi(user, rv) -> bool:
     revizori = rv.revizorlar.filter(pk=user.pk).exists()
     if Sozlama.ol().reviziya_faqat_ozimniki:
         return rv.ochdi_id == user.pk or revizori
-    return huquqi_bor(user, "reviziya_boshqarish") or revizori
+    return _boshqaradi(user) or revizori

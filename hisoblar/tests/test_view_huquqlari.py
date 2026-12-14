@@ -35,7 +35,7 @@ KUTILGAN = {
     "mol.views.akt_bekor": "akt_bekor",
     "chiqimlar.views.royxat": "chiqim_korish",
     "chiqimlar.views.tarix": "chiqim_korish",
-    "chiqimlar.views.tasdiqlash": "chiqim_tasdiqlash",
+    "chiqimlar.views.tasdiqlash": "chiqim_korish",  # ichida: tasdiqlash — chiqim_tasdiqlash
     "chiqimlar.views.qaytar": "taqsimot",
     "kirimlar.views.royxat": "kirim_korish",
     "kirimlar.views.joyla": "kirim_joylash",

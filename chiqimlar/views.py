@@ -78,7 +78,7 @@ def royxat(request):
     korinadigan = korinadigan_av_idlari(request.user, {c.av_id for c in sahifa})
     javob = render(request, "chiqimlar/royxat.html", {
         "sahifa": sahifa, "korinadigan_av": korinadigan, "params": request.GET, "holat": holat, "query": params.urlencode(),
-        "taqsim_huquqi": huquqi_bor(request.user, "taqsimot"), "saralash": saralash,
+        "taqsim_huquqi": huquqi_bor(request.user, "chiqim_tasdiqlash"), "saralash": saralash,
         "holatlar": ChiqimHujjat.Holat.choices, "turlar": ChiqimHujjat.Tur.choices,
         "filiallar": filial_bilan_chekla(Filial.objects.all(), request.user, "pk").order_by("nomi"),
     })
@@ -153,8 +153,9 @@ def _tasdiqlash_kontekst(request, chiqim, qatorlar, **qosh):
     return kontekst
 
 
-@amal_kerak("chiqim_tasdiqlash")
+@amal_kerak("chiqim_korish")
 def tasdiqlash(request, pk):
+    """Chiqim sahifasi: ko'rish — `chiqim_korish`; tasdiqlash (forma va POST) — `chiqim_tasdiqlash`."""
     chiqim = filial_bilan_chekla(ChiqimHujjat.objects.select_related("av", "filial", "qabul_filial", "kim"), request.user).filter(pk=pk).first()
     if chiqim is None:
         raise Http404
@@ -171,7 +172,7 @@ def tasdiqlash(request, pk):
             "qaytara_oladi": huquqi_bor(request.user, "taqsimot")
             and chiqim.holat in (ChiqimHujjat.Holat.TASDIQLANGAN, ChiqimHujjat.Holat.BEKOR_1C),
         })
-    if not huquqi_bor(request.user, "taqsimot"):
+    if not huquqi_bor(request.user, "chiqim_tasdiqlash"):
         if request.method == "POST":
             raise PermissionDenied
         return render(request, "chiqimlar/tasdiqlash.html", {

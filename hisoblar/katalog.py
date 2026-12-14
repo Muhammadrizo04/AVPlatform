@@ -59,7 +59,7 @@ _RO_YXAT = [
     Amal("akt_yaratish", "akt", "qoshish", "Akt yaratish", "Yangi topshirish akti"),
     Amal("akt_bekor", "akt", "ochirish", "Aktni bekor qilish", "Qoralama aktni bekor qilish"),
     Amal("chiqim_korish", "chiqim", "korish", "1C chiqimlarini ko'rish", "Chiqimlar ro'yxati va tarixi"),
-    Amal("chiqim_tasdiqlash", "chiqim", "ozgartirish", "1C chiqimlarini tasdiqlash", "Chiqimni tasdiqlash"),
+    Amal("chiqim_tasdiqlash", "chiqim", "ozgartirish", "1C chiqimlarini tasdiqlash", "Chiqimni tasdiqlash (taqsimotdan chiqarish)"),
     Amal("kirim_korish", "kirim", "korish", "1C kirimlarini ko'rish", "Kirimlar ro'yxati"),
     Amal("kirim_joylash", "kirim", "ozgartirish", "1C kirimlarini joylash",
          "Kirimga bo'lim va javobgar berish («Joylash»)"),

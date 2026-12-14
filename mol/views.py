@@ -295,6 +295,7 @@ def akt(request, pk):
         "qatorlar": qatorlar,
         "jami_qiymat": sum((q.qiymat for q in qatorlar), NOL),
         "tasdiqlash_mumkin": a.holat == MolAkt.Holat.QORALAMA and huquqi_bor(request.user, "akt_tasdiqlash"),
+        "bekor_mumkin": a.holat == MolAkt.Holat.QORALAMA and huquqi_bor(request.user, "akt_bekor"),
     }
     return render(request, "mol/akt.html", kontekst)
 

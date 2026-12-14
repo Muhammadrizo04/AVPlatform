@@ -2,7 +2,8 @@
 
 Ro'yxatlar shu yerda muzlatilgan (keyinchalik katalog o'zgarsa ham migratsiya natijasi o'zgarmaydi). Yangi kalitlar
 eski kalitdan meros oladi: av/bolim/javobgar/akt_korish <- korish; akt_yaratish/tasdiqlash/bekor <- mol_akt;
-bolim_qoshish/ochirish <- bolim_tahrir; chiqim_tasdiqlash <- chiqim_korish; reviziya_ochish/bekor <- reviziya_boshqarish.
+bolim_qoshish/ochirish <- bolim_tahrir; chiqim_tasdiqlash <- taqsimot (avval chiqimni tasdiqlash POST'i `taqsimot` bilan
+tekshirilardi; HR sahifani faqat ko'rardi); reviziya_ochish/bekor <- reviziya_boshqarish.
 """
 from django.db import migrations
 
@@ -19,7 +20,7 @@ STANDART_ROLLAR = [
         *_REVIZIYA_BOSHQ, "reviziya_otkazish", "import",
     ]),
     ("hr", "HR", False, _KORISH4 + [
-        "bosh_sahifa", *_AKT, "hisobot", "chiqim_korish", "chiqim_tasdiqlash", "kirim_korish", "reviziya_korish",
+        "bosh_sahifa", *_AKT, "hisobot", "chiqim_korish", "kirim_korish", "reviziya_korish",
     ]),
     ("rahbar", "Rahbar", False, _KORISH4 + ["bosh_sahifa", "hisobot", "pul_korish", "reviziya_korish"]),
     ("revizor", "Revizor", False, ["reviziya_korish", *_REVIZIYA_BOSHQ, "reviziya_otkazish"]),
