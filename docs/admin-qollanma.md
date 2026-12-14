@@ -30,8 +30,12 @@ Uchta asosiy qoida bor. Ularni tushunsangiz, qolgan hamma narsa tushunarli bo'la
 
 ## 2. Rollar va huquqlar
 
-Rol foydalanuvchiga «Sozlamalar → Foydalanuvchilar»da beriladi. Huquq har so'rovda serverda tekshiriladi, ya'ni menyuda
-yashirilgan sahifani havola bilan ham ochib bo'lmaydi. Filial cheklovi Excel, PDF va rasmlarga ham amal qiladi.
+Rol foydalanuvchiga «Sozlamalar → Foydalanuvchilar»da beriladi. Rollarning o'zi va ularning huquqlari «Sozlamalar →
+Rollar»da sozlanadi (13.2-bo'lim): yangi rol yaratish, nusxa olish, huquqlarini o'zgartirish mumkin. Huquq har so'rovda
+serverda tekshiriladi, ya'ni menyuda yashirilgan sahifani havola bilan ham ochib bo'lmaydi. Filial cheklovi rolda emas,
+foydalanuvchining o'zida; u Excel, PDF va rasmlarga ham amal qiladi.
+
+Quyidagi jadval — standart (dastlabki) 5 rol. Ularni ham «Rollar»da o'zgartirish mumkin (Administratordan tashqari).
 
 | Imkoniyat | Admin | Hisobchi | HR | Rahbar | Revizor |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -43,10 +47,13 @@ yashirilgan sahifani havola bilan ham ochib bo'lmaydi. Filial cheklovi Excel, PD
 | Topshirish aktlari | ✔ | ✔ | ✔ | — | — |
 | 1C chiqimlarini ko'rish | ✔ | ✔ | ✔ | — | — |
 | 1C chiqimlarini tasdiqlash | ✔ | ✔ | — | — | — |
+| 1C kirimlarini ko'rish | ✔ | ✔ | ✔ | — | — |
+| 1C kirimlarini joylash | ✔ | ✔ | — | — | — |
 | Reviziyani ko'rish | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Reviziyani ochish va o'tkazish | ✔ | ✔ | — | — | ✔ |
 | 1C ma'lumotlarini tozalash | ✔ | — | — | — | — |
 | Sozlamalar, 1C sinxron | ✔ | — | — | — | — |
+| Foydalanuvchilar va rollar | ✔ | — | — | — | — |
 
 Hisobchi kirganda bosh sahifa emas, AV ro'yxati ochiladi. Revizor kirganda telefon uchun mo'ljallangan «Mening
 reviziyalarim» sahifasi ochiladi.
@@ -116,7 +123,7 @@ javobgarsiz va bo'limsiz qatorlar, 1C bilan mos kelmaganlar.
 
 **Amortizatsiya** chiziqli hisoblanadi: ishga tushgan sanadan bugungacha to'liq oylar soni xizmat muddatiga bo'linadi.
 Sana yoki xizmat muddati kiritilmagan bo'lsa, «hisoblanmadi» deb yoziladi. Muddatni har AV'ga emas, «AV turlari»da bir
-marta kiritish qulay (13.2).
+marta kiritish qulay (13.3).
 
 ## 7. Bo'limlar
 
@@ -260,6 +267,9 @@ Holatlar: Ochiq, Yakunlangan, Bekor qilingan. Reviziya natijasi AV tarixida ko'r
 
 ## 13. Sozlamalar (faqat admin)
 
+«Foydalanuvchilar» va «Rollar» bo'limlarini faqat **Administrator** roli ko'radi. Boshqa rolga «Sozlamalar» huquqi
+berilsa ham, u bu ikki bo'limga kira olmaydi — o'ziga administrator huquqini berib ololmasligi uchun.
+
 ### 13.1. Foydalanuvchilar
 
 **Yangi foydalanuvchi:** login, ism, rol, filiallar va parol. Filiallar ro'yxatidan kerakli filiallarni belgilang yoki
@@ -270,9 +280,49 @@ Parol juda oddiy, faqat raqamlardan iborat yoki loginga o'xshash bo'lmasligi va 
 
 **Tahrirlash:** rol, filiallar, «Faol» belgisi. Yangi parol maydoni bo'sh qolsa, parol o'zgarmaydi. Parol qiymati
 jurnalga yozilmaydi. Xodim ketganda foydalanuvchini o'chirmang, «Faol» belgisini oling: tarix saqlanadi. O'zingizni
-faolsizlantira olmaysiz va o'z admin rolingizni olib tashlay olmaysiz.
+faolsizlantira olmaysiz va o'z admin rolingizni olib tashlay olmaysiz. **Oxirgi faol administratorni** boshqa rolga
+o'tkazib yoki faolsizlantirib bo'lmaydi — avval boshqa foydalanuvchiga Administrator rolini bering.
 
-### 13.2. AV turlari
+### 13.2. Rollar
+
+Ro'yxatda har rolning nomi, unda nechta foydalanuvchi borligi va nechta huquq belgilangani ko'rinadi.
+
+**Yangi rol:** «Yangi rol» → nom → huquqlarni belgilang → «Saqlash». Tayyor rolga o'xshash rol kerak bo'lsa,
+ro'yxatda **«Nusxa»** ni bosing: «<nom> (nusxa)» nomi bilan bir xil huquqli rol yaratiladi va darhol tahrirga ochiladi.
+
+**Huquqlar matritsasi.** Qatorlar — panel bo'limlari (Bosh sahifa, AV ro'yxati, Taqsimot, Bo'limlar, Javobgar
+shaxslar, Topshirish aktlari, 1C chiqimlari, 1C kirimlari, Reviziyalar, Hisobotlar, Excel import, Sozlamalar,
+Sinxron, Tizim). Ustunlar:
+
+- **Ko'rish** — bo'lim menyuda chiqadi va ochiladi (ro'yxat, sahifa, PDF).
+- **O'zgartirish** — mavjud yozuvni o'zgartirish (masalan, AV rasmlari, bo'lim nomi, chiqimni tasdiqlash, kirimni
+  joylash, reviziyani yakunlash).
+- **Qo'shish** — yangi yozuv (yangi bo'lim, yangi akt, yangi reviziya, Excel import).
+- **O'chirish** — bo'limni nofaol qilish, aktni yoki reviziyani bekor qilish.
+
+Bo'limda yo'q amal uchun katak chiqmaydi. Katak ustiga sichqonchani olib borsangiz, nima ochilishi yoziladi.
+Bo'limning boshqa huquqlari **«Ko'rish»siz saqlanmaydi**: «Ko'rish» olinsa, qatordagi boshqalar ham olinadi
+(Taqsimot uchun — «AV ro'yxati»ni ko'rish). **Alohida huquqlar**: summalarni ko'rish, akt tasdiqlash, reviziya
+o'tkazish (telefon), yorliq chop etish.
+
+O'zgarish foydalanuvchining **keyingi** sahifa ochishidan kuchga kiradi (qayta kirish shart emas). Rol yaratish,
+nomi va huquqlari o'zgarishi, o'chirilishi «O'zgarishlar jurnali»ga yoziladi.
+
+Kirgandan keyin ochiladigan sahifa: Bosh sahifa huquqi bo'lsa — Bosh sahifa; aks holda AV ro'yxati, Topshirish
+aktlari, Javobgarlar yoki Bo'limlardan birinchisi; ular yo'q, lekin «Reviziya o'tkazish» bo'lsa — telefon sahifasi;
+keyin Reviziyalar, Hisobotlar, 1C chiqimlari, 1C kirimlari, Excel import. Birorta ham bo'lim ochiq bo'lmagan rol
+bilan tizimga kirib bo'lmaydi.
+
+**O'chirish:** faqat foydalanuvchisi yo'q rol o'chadi (aks holda «N ta foydalanuvchi bu rolda» xabari chiqadi —
+avval ularni boshqa rolga o'tkazing).
+
+**Administrator** — tizim roli: doim barcha huquqlarga ega (keyin qo'shiladigan bo'limlarga ham), tahrirlanmaydi va
+o'chirilmaydi; uning sahifasi faqat ko'rish uchun.
+
+Yangilanishdan keyin serverda `python manage.py migrate` bajarilishi shart: u standart 5 rolni avvalgi huquqlari
+bilan bazaga yozadi.
+
+### 13.3. AV turlari
 
 Turlar 1C'dan keladi. «Sozlash»da ikkita narsa kiritiladi:
 
@@ -288,24 +338,24 @@ Maydonlar kodda emas, bazada saqlanadi, shuning uchun `git pull` ularni serverga
 maydonlari `deploy/turi_maydonlari.json` da: serverda `venv\Scripts\python.exe manage.py turi_maydonlarini_yukla`
 ularni qo'shadi, bor maydonlarga tegmaydi.
 
-### 13.3. Umumiy
+### 13.4. Umumiy
 
 - **Kompaniya nomi** — hujjatlarda chiqadi.
 - **Reviziyani faqat uni ochgan kishi va biriktirilgan revizorlar o'zgartira oladi** — yoqilsa, boshqa hisobchi va
   revizorlar begona reviziyani faqat ko'radi. Administrator bu cheklovga bo'ysunmaydi.
 
-### 13.4. Yorliq o'lchamlari
+### 13.5. Yorliq o'lchamlari
 
 Printerdagi yorliq qog'oziga mos o'lchamlar: nomi, eni (20–120 mm), bo'yi (15–120 mm), Faol, Standart. Chop etishda
 standart o'lcham oldindan tanlangan bo'ladi.
 
-### 13.5. 1C ulanish
+### 13.6. 1C ulanish
 
 Manzil, login, oxirgi muvaffaqiyatli sinxron va ketma-ket xatolar soni ko'rinadi. Manzil va parol serverdagi `.env`
 faylida saqlanadi, sahifada parol ko'rsatilmaydi. **«Hozir sinxronlash»** navbatdagi soatni kutmasdan yangilaydi: 1C'da
 biror narsa o'zgartirilgan bo'lsa va natijani darhol ko'rish kerak bo'lsa bosing.
 
-### 13.6. Sinxron jurnali
+### 13.7. Sinxron jurnali
 
 Har sinxron: boshlangan va tugagan vaqti, natijasi, to'liq yoki oddiyligi va xato matni.
 
@@ -326,7 +376,7 @@ Har sinxron: boshlangan va tugagan vaqti, natijasi, to'liq yoki oddiyligi va xat
 kerak»). Kamaysa, avval shu qatordan ayiriladi, yetmasa AV «Taqsimot 1C bilan mos emas»ga tushadi. Xodim ketsa, u
 javobgar bo'lgan qatorlar «Ketgan xodimda»ga o'tadi. Inv. raqam o'zgarsa, «Yorliqni almashtirish kerak» bo'ladi.
 
-### 13.7. O'zgarishlar jurnali
+### 13.8. O'zgarishlar jurnali
 
 Platformadagi har o'zgarish: qachon, kim, qaysi obyekt, qaysi maydon, eski va yangi qiymat. Biror narsa kutilmaganda
 o'zgargan bo'lsa, birinchi shu yerga qarang.
@@ -340,7 +390,7 @@ Hammasi Excel'ga yuklanadi va chop etiladi. Qaydnomalarda **summali** va **summa
   chiqadi.
 - **Bo'lim qaydnomasi** — filial yoki bo'limdagi AV'lar. Bo'lim tanlansa, ichki bo'limlari ham kiradi.
 - **Xizmat muddati** — muddati tugagan va 6 oyda tugaydigan AV'lar. Ro'yxat chiqishi uchun xizmat muddatlari kiritilgan
-  bo'lishi kerak (13.2).
+  bo'lishi kerak (13.3).
 - **Xususiyat bo'yicha qidiruv** — kartochkaga kiritilgan qo'shimcha maydonlar bo'yicha: masalan, 16 GB RAMli noutbuklar
   nechta, qaysi filialda va kimda. Tanlovlar yonida dona soni chiqadi. «16 GB» tanlansa, «16 GB (8 + 8)» ham kiradi,
   Storage'da esa shu hajm bor barcha AV'lar chiqadi. Kartochkada to'ldirilmagan AV'lar sanalmaydi, ularning soni alohida

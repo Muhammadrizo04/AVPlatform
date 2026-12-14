@@ -9,8 +9,17 @@
 - Interfeys matnlari — o'zbek (lotin). Kod identifikatorlari — spetsifikatsiyadagi o'zbekcha nomlar.
 - Maxfiy qiymatlar (`SECRET_KEY`, `DATABASE_URL`, `ONEC_URL`, `ONEC_LOGIN`, `ONEC_PAROL`) faqat `.env` da; `.env` git'ga kirmaydi.
 - Testlar ham PostgreSQL'da. Celery ishlatilmaydi.
-- Rollar: `admin`, `hisobchi`, `hr`, `rahbar`, `revizor` (revizor panelda faqat «Reviziyalar» ni ko'radi va `/reviziya/m/` mobil sahifalariga kiradi; hisobchida bosh sahifa yo'q — `bosh_sahifa` huquqi admin/hr/rahbarda, hisobchi AV ro'yxatiga o'tadi). Rol va filial cheklovi har so'rovda,
+- Rollar bazada (`hisoblar.Rol`: `kod`, `nomi`, `tizim`, `huquqlar` — kalitlar ro'yxati), panelda «Sozlamalar → Rollar»
+  (`panel/rollar.py`). Huquq kalitlari katalogi — `hisoblar/katalog.py` (`AMALLAR`: kalit → bo'lim, ustun
+  korish/ozgartirish/qoshish/ochirish/belgi; `BOLIMLAR`); yangi huquq kerak bo'lsa avval katalogga qo'shing, standart
+  rollarga — ma'lumot migratsiyasi bilan. Bo'limning boshqa huquqlari «Ko'rish»siz saqlanmaydi (`tozala`).
+  `Profil.rol` — `Rol.kod` ga FK (`db_column="rol"`). Standart rollar: `admin` (Administrator, `tizim=True` — doim
+  barcha huquqlar, tahrirlanmaydi/o'chirilmaydi), `hisobchi`, `hr`, `rahbar`, `revizor`. Foydalanuvchi va rollarni
+  faqat Administrator roli yoki superuser boshqaradi (`admin_kerak`, `admin_mi`); oxirgi faol administrator himoyalangan.
+  Kirgandan keyingi sahifa — `kirish_sahifasi` (bosh sahifa → AV/akt/javobgar/bo'lim → mobil reviziya → qolganlar);
+  sahifasi yo'q rol kira olmaydi. Rol va filial cheklovi har so'rovda,
   queryset darajasida (`hisoblar.huquqlar`) — faqat sahifalarda emas: Excel, PDF, HTMX bo'laklar, rasm URL'larida ham.
+  Rol to'plami bir so'rov ichida `user._rol_amallari` da keshlanadi.
 - Filial ruxsati: `Profil.hamma_filial` hamma filialni (yangilarini ham) ochadi; belgi yo'q va `filiallar` bo'sh bo'lsa, foydalanuvchi hech qaysi filialni ko'rmaydi (`ruxsat_filial_idlar` bo'sh to'plam qaytaradi).
 - Kirish: 5 noto'g'ri urinish -> 15 daqiqa blok; sessiya 8 soat harakatsizlikdan keyin tugaydi.
 - Holatlar: `ishlatilmoqda`, `zaxirada`, `tamirda`, `nosoz`, `hisobdan_chiqarishga`, `topilmadi`.
@@ -24,7 +33,7 @@
 
 ## Reviziya (2-bosqich)
 - Ilova `reviziya`: inventarizatsiya hujjati `RV-%06d`, raqam advisory lock bilan (kalit `7310003`). Panel: `/reviziya/` (`reviziya_boshqarish`, `reviziya_korish`).
-- Huquqlar: `reviziya_boshqarish` (admin, hisobchi, revizor), `reviziya_otkazish` (admin, hisobchi, revizor), `reviziya_korish` (admin, hisobchi, hr, rahbar, revizor). Revizor — faqat o'z filiallarida (`filial_bilan_chekla`).
+- Huquqlar (standart rollarda): `reviziya_korish` (admin, hisobchi, hr, rahbar, revizor), `reviziya_boshqarish` (yakunlash, revizorlar, qaytarish), `reviziya_ochish`, `reviziya_bekor`, `reviziya_otkazish` (mobil) — admin, hisobchi, revizor. Revizor tanlovi — rolida `reviziya_otkazish` bor faol foydalanuvchilar. Revizor — faqat o'z filiallarida (`filial_bilan_chekla`).
 - Revizor kirgach `/reviziya/m/` ga yo'naltiriladi: QR (`DS|<filial kodi>|<inv>`) skanerlaydi yoki inv bo'yicha qidiradi; qaydlar `+soni` bilan birlashadi.
 - Oqim: ochiq -> «Yakunlash» (farqlar avtomatik taqsimotga yoziladi, `qollash.yakunla_va_yoz`) -> yakunlangan; «Ochiqqa qaytarish» yozilganlarni teskari amal bilan qaytaradi. Holatlar: `ochiq`, `yakunlangan`, `bekor`.
 - Yakunlash to'siqlari: sanalmagan xona bor bo'lsa rad etiladi (`sanalmagan_xonalar`; bo'sh xona — «Xona tugadi»); reviziya ochilgandan keyin (МОЛ aktidan tashqari) amal bo'lgan AV farqi yozilmaydi, jurnalda «xato» qoladi. Ochiqqa qaytarish kesishgan ochiq yoki keyingi yakunlangan reviziya bo'lsa rad etiladi (`qaytarishni_tekshir`).
