@@ -41,16 +41,18 @@ def holat_aniqla(matn: str) -> tuple[str, bool]:
 # --- Javobgar (МОЛ) ---
 
 def _ism_sozlari(ism: str) -> list[str]:
-    """Qavs ichi, raqamlar, `+`, `-` olib tashlanadi; normallashtirilgan so'zlar (tartib saqlanadi)."""
+    """Qavs ichi, raqamlar, `+`, `-` va harfsiz parchalar olib tashlanadi; normallashtirilgan so'zlar (tartib saqlanadi)."""
     toza = re.sub(r"\([^)]*\)", " ", ism or "")
     toza = re.sub(r"[\d+\-]", " ", toza)
-    return norm(toza).split()
+    return [s for s in norm(toza).split() if any(h.isalpha() for h in s)]  # «¶», «.» kabi harfsiz parchalar tashlanadi
 
 
-def _nomzodlar() -> list[tuple[int, int | None, frozenset, str]]:
-    """Ketmagan xodimlar: (pk, filial_id, so'zlar to'plami, saralangan so'zlar matni)."""
+def _nomzodlar(ketganlar: bool = False) -> list[tuple[int, int | None, frozenset, str]]:
+    """Ketmagan xodimlar (`ketganlar=True` — 1C'dagi hammasi): (pk, filial_id, so'zlar to'plami, saralangan matn)."""
     natija = []
-    qs = Xodim.objects.filter(ishdan_bushagan=False, neaktiv=False, ochirilgan=False, onec_da_yoq=False)
+    qs = Xodim.objects.filter(onec_da_yoq=False)
+    if not ketganlar:
+        qs = qs.filter(ishdan_bushagan=False, neaktiv=False, ochirilgan=False)
     for pk, ism, filial_id in qs.values_list("pk", "ism", "filial_id").order_by("pk"):
         sozlar = _ism_sozlari(ism)
         if sozlar:

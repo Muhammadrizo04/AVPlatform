@@ -6,7 +6,7 @@ Platforma 8.3.13, moslik rejimi 8.3.9, prefiks `АВС_`, HTTP-servis `АВС_AV
 
 | Endpoint (GET) | Javob |
 |---|---|
-| `/versiya` | `{"versiya":"1.1.0","baza":..,"server_vaqti":..,"xodim_ism_maydoni":..}` |
+| `/versiya` | `{"versiya":"1.2.0","baza":..,"server_vaqti":..,"xodim_ism_maydoni":..}` |
 | `/spravochniklar` | `{"tashkilotlar":[..],"filiallar":[..],"av_turlari":[..],"xodimlar":[..]}` |
 | `/vositalar` | `{"vositalar":[..],"qoldiqlar":[..]}` |
 | `/harakatlar?dan=YYYYMMDDhhmmss&gacha=YYYYMMDDhhmmss` | `{"harakatlar":[..]}` |
@@ -52,15 +52,18 @@ Konfigurator yoki 1C:Предприятие → Администрировани
 - Имя: `AVSinxron`; «Аутентификация 1С:Предприятия» — kuchli parol; «Показывать в списке выбора» — o'chiq;
   OS-autentifikatsiya — o'chiq.
 - Rol: faqat **o'qish** huquqi bor rol (Чтение/Просмотр). Kerakli o'qish huquqlari: Справочник.Организация, Филиал,
-  ГруппаОС, Ходимлар, ОсновныеСредства, РегистрНакопления.УчетОС va **УчетОС registratori bo'lgan barcha hujjatlar**
+  ГруппаОС, **Клиентлар**, ОсновныеСредства, РегистрНакопления.УчетОС va **УчетОС registratori bo'lgan barcha hujjatlar**
   (hujjat raqami o'qiladi). Bazada mos rol bo'lmasa — mavjud eng tor rolni bering va izohga yozing; modul baribir
   hech narsa yozmaydi. Administrator/Полные права **bermang**.
 - Parol Django `.env` ga (`ONEC_LOGIN`, `ONEC_PAROL`) yoziladi, repo'ga emas.
 
 ## 3. Publikatsiya (`C:\inetpub\wwwroot\TestClaude\default.vrd`)
 
-Xodim `ism` i `Ходимлар` ning «Полное наименование» rekvizitidan olinadi (bo'sh bo'lsa — `Наименование`); qaysi rekvizit
-tanlangani `/versiya` dagi `xodim_ism_maydoni` da ko'rinadi.
+Xodimlar 1.2.0 dan **`Справочник.Клиентлар`** dan olinadi: guruhlarsiz, `КонтрагентТури = Ходим`, `Наименование`
+bo'sh emas (`ism` = `СокрЛП(Наименование)`; ketganlik — `НеАктив` va o'chirish belgisi, `ishdan_bushagan` doim `false`).
+1.1.0 gacha «Корхона ходимлари» (`Справочник.Ходимлар`) edi — u yerda ko'p xodim yo'q edi. Muddatli to'lov yozuvlari
+(«... (bo'lib to'lash)») platforma sinxronida tashlab yuboriladi. Manba almashgach eski yozuvlarga bog'langan narsalar
+`manage.py xodim_kochir` bilan ko'chiriladi (`docs/ishga-tushirish-windows.md`, 7.1).
 
 Kengaytma HTTP-servislari yoqilganini va sessiyalar qayta ishlatilishini tekshiring:
 
@@ -76,7 +79,7 @@ Kengaytma HTTP-servislari yoqilganini va sessiyalar qayta ishlatilishini tekshir
 - `publishExtensionsByDefault="true"` — bo'lmasa kengaytma servislari 404 beradi.
 - `reuseSessions="autouse"` — har so'rovda yangi seans ochilmasligi (litsenziya va tezlik) uchun.
 - O'zgartirgandan keyin: `iisreset` (yoki TestClaude app pool'ini qayta ishga tushiring).
-- Tekshiruv: `curl -u "AVSinxron:<parol>" http://<host>/TestClaude/hs/av/versiya` → 200 va `"versiya":"1.1.0"`.
+- Tekshiruv: `curl -u "AVSinxron:<parol>" http://<host>/TestClaude/hs/av/versiya` → 200 va `"versiya":"1.2.0"`.
 
 ## 4. 404 bo'lsa
 
@@ -99,7 +102,7 @@ spec qayta kelishilmaguncha keyingi tasklarga o'tilmaydi.
    (rekvizit) o'zgarmagan, `qoldiqlar`da A kamaygan, B paydo bo'lgan; `/harakatlar`da ikki qator (chiqim A, kirim B).
 2. ПоступлениеОС, СписаниеОС, ВводНачальныхОстатковОС, ПереоценкаОС bo'yicha ham `/harakatlar` qator beradi.
 3. `xodimlar` ro'yxati bo'sh emas, `ism`/`filial` to'ldirilgan.
-4. 3-bo'lim tekshiruvi (200 va `"versiya":"1.1.0"`; 404 bo'lsa — 4-bo'lim).
+4. 3-bo'lim tekshiruvi (200 va `"versiya":"1.2.0"`; 404 bo'lsa — 4-bo'lim).
 5. Kengaytma «Безопасный режим» yoqilgan holda 4 ta endpoint 200 qaytaradi.
 
 Jadval shabloni (`docs/1c-farazlar.md` da tayyor):

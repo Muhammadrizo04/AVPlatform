@@ -157,6 +157,18 @@ Tekshiruv (serverda): `curl.exe -I https://av.dsyuksak.uz:8092/static/panel/htmx
    huquqlarisiz). Uning login va parolini `.env` ga yozing (`ONEC_LOGIN`, `ONEC_PAROL`) va xizmatni qayta ishga
    tushiring: `Restart-Service AV-platforma`.
 
+### 7.1. Xodimlar manbasini «Клиентлар» ga o'tkazish (AVSinxron 1.2.0, bir marta)
+
+1. Konfigurator → Расширения конфигурации → AVSinxron → «Загрузить» → `AVSinxron_1.2.0.cfe`; «Обновить конфигурацию
+   базы данных». «Версия» ustunida `1.2.0`. Texnik foydalanuvchi roli `Справочник.Клиентлар` ni o'qiy olishi kerak.
+2. Tekshiruv: `http://localhost:8090/<1C_PUBLIKATSIYA>/hs/av/versiya` → `"versiya":"1.2.0"`.
+3. Serverda (administrator PowerShell, `E:\AVPlatform`):
+   `venv\Scripts\python.exe manage.py sinxron` → `xodim` da ko'p `yaratildi` va ~483 `yoqoldi` (eski yozuvlar).
+4. `venv\Scripts\python.exe manage.py xodim_kochir` — hisobot: eski xodim → yangi xodim (aniq / taxminiy / topilmadi).
+5. To'g'ri bo'lsa: `... xodim_kochir --yoz --taxminiy` (taxminiylar ham to'g'ri bo'lsa) yoki `--yoz` va noto'g'rilari
+   uchun `--juft ESKI_ID=YANGI_ID`. Ko'chiriladi: taqsimotdagi javobgar, qoralama aktlar, ochiq reviziyalar, qoralama
+   importlar, komissiya lavozimi. Tasdiqlangan aktlar va tarix o'zgarmaydi. Qayta ishga tushirish xavfsiz.
+
 ## 8. Sinxron va zaxira vazifalari
 
 ```powershell

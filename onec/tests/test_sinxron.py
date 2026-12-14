@@ -499,3 +499,14 @@ def test_sinxron_chiqim_yaratadi():
     assert jurnal.natija == SinxronJurnal.Natija.OK
     assert ChiqimHujjat.objects.count() == len(kutilgan)
     assert jurnal.ozgarishlar["chiqim"]["yaratildi"] == len(kutilgan)
+
+
+def test_bolib_tolash_yozuvlari_xodim_emas():
+    """«Клиентлар» dagi muddatli to'lov yozuvlari («... (bo'lib to'lash)») xodim sifatida olinmaydi."""
+    client = SoxtaClient()
+    asl = client.sprav["xodimlar"][0]
+    for ism in ["Matkarimov Mo'minjon (sotuvchi) (bo'lib to'lash)", "MELIQUZIYEV IBROHIMJON BO'LIB TULASH"]:
+        client.sprav["xodimlar"].append({**asl, "ref": str(uuid.uuid4()), "ism": ism})
+    sinxronla(client, hozir=HOZIR)
+    assert Xodim.objects.count() == len(client.sprav["xodimlar"]) - 2
+    assert not Xodim.objects.filter(ism__icontains="lib t").exists()

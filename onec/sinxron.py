@@ -4,6 +4,7 @@
 1C'ga esa zonasiz mahalliy vaqt yuboriladi.
 """
 import logging
+import re
 import uuid
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -144,7 +145,8 @@ def _bajar(client, toliq: bool, hozir: datetime, vaqt: datetime, majburiy: bool 
         filiallar = _upsert(Filial, sprav["filiallar"], _filial, vaqt, ozgarishlar, "filial")
         turlar = _upsert(AVTuri, sprav["av_turlari"], _av_turi, vaqt, ozgarishlar, "av_turi")
         _upsert(
-            Xodim, sprav["xodimlar"], lambda q: _xodim(q, filiallar), vaqt, ozgarishlar, "xodim"
+            Xodim, [q for q in sprav["xodimlar"] if not _bolib_tolash(q)], lambda q: _xodim(q, filiallar), vaqt,
+            ozgarishlar, "xodim",
         )
         avlar = _upsert(
             AV, vos["vositalar"], lambda q: _av(q, turlar, tashkilotlar, filiallar), vaqt, ozgarishlar, "av"
@@ -208,6 +210,15 @@ def _filial(q) -> dict:
 
 def _av_turi(q) -> dict:
     return {"nomi": _matn(q, "nomi"), "tip": _matn(q, "tip")}
+
+
+# «Клиентлар» da bir odamning muddatli to'lov (rassrochka) uchun ikkinchi yozuvi: «... (bo'lib to'lash)»,
+# «... BO'LIB TULASH». Bu alohida xodim emas — ro'yxatlarga va ism moslashga kirmaydi.
+BOLIB_TOLASH = re.compile(r"bo\W?lib\W*t[ou]\W?la", re.IGNORECASE)
+
+
+def _bolib_tolash(q) -> bool:
+    return bool(BOLIB_TOLASH.search(_matn(q, "ism")))
 
 
 def _xodim(q, filiallar) -> dict:
