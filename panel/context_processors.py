@@ -47,6 +47,7 @@ def sinxron_holati(request):
         "kompaniya_nomi": Sozlama.ol().kompaniya_nomi,
         "sozlama_huquqi": huquqi_bor(request.user, "sozlama"),
         "tozalash_huquqi": huquqi_bor(request.user, "tozalash"),
+        "import_huquqi": huquqi_bor(request.user, "import"),
         "joriy_vaqt": joriy_vaqt(),
         "sinxron_holati": {
             "oxirgi": (oxirgi.tugadi or oxirgi.boshlandi) if oxirgi else None,

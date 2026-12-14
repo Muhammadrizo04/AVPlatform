@@ -56,6 +56,9 @@
       <li class="nav-item"><a class="nav-link r-hisobot{% if nom == 'muddat' %} active{% endif %}" href="{% url 'hisobotlar:muddat' %}"><i class="nav-icon cil-clock"></i> Xizmat muddati</a></li>
       <li class="nav-item"><a class="nav-link r-hisobot{% if nom == 'xususiyat' %} active{% endif %}" href="{% url 'hisobotlar:xususiyat' %}"><i class="nav-icon cil-filter"></i> Xususiyat bo'yicha qidiruv</a></li>
       {% endif %}
+      {% if import_huquqi %}
+      <li class="nav-item"><a class="nav-link r-tizim{% if ns == 'importlar' %} active{% endif %}" href="{% url 'importlar:yuklash' %}"><i class="nav-icon cil-cloud-upload"></i> Excel import</a></li>
+      {% endif %}
       {% if sozlama_huquqi or tozalash_huquqi %}<li class="nav-title">Tizim</li>{% endif %}
       {% if tozalash_huquqi %}
       <li class="nav-item"><a class="nav-link r-tizim{% if nom == 'tozalash' %} active{% endif %}" href="{% url 'hisobotlar:tozalash' %}"><i class="nav-icon cil-warning"></i> 1C ma'lumotlarini tozalash</a></li>

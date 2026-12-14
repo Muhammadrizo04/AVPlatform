@@ -1,0 +1,145 @@
+{% extends "panel/base.html" %}
+{% block sarlavha %}Excel import #{{ imp.pk }}{% endblock %}
+{% block yol %}<a href="{% url 'importlar:yuklash' %}">Excel import</a><span class="yol-ajrat">/</span>#{{ imp.pk }}{% endblock %}
+{% block kontent %}
+<a href="{% url 'importlar:yuklash' %}" class="btn btn-sm btn-link px-0 mb-1">‹ Importlar ro'yxatiga</a>
+<h1>Excel import #{{ imp.pk }}: {{ imp.fayl_nomi }}</h1>
+
+<div class="card mb-4"><div class="card-body">
+<dl class="row mb-0">
+  <dt class="col-sm-3">Filial</dt><dd class="col-sm-9">{{ imp.filial.nomi }}</dd>
+  <dt class="col-sm-3">Yukladi</dt><dd class="col-sm-9">{{ imp.kim.get_full_name|default:imp.kim.get_username }}, {{ imp.yaratildi|date:"d.m.Y H:i" }}</dd>
+  <dt class="col-sm-3">Holat</dt><dd class="col-sm-9 mb-0"><span class="badge {% if imp.holat == 'bajarildi' %}bg-success{% elif imp.holat == 'bekor' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ imp.get_holat_display }}</span>{% if imp.bajarildi %} {{ imp.bajarildi|date:"d.m.Y H:i" }}{% endif %}</dd>
+</dl>
+</div></div>
+
+{% if imp.holat == "bajarildi" %}
+{% with n=imp.natija %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Yozildi (AV)</div><div class="fs-3 fw-semibold">{{ n.yozildi|default:0 }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">O'zgarmadi (AV)</div><div class="fs-3 fw-semibold">{{ n.ozgarmadi|default:0 }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Soni mos emas (AV)</div><div class="fs-3 fw-semibold">{{ n.soni_mos_emas|default:0 }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Topilmadi (qator)</div><div class="fs-3 fw-semibold">{{ n.topilmadi|default:0 }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Izoh yozildi</div><div class="fs-3 fw-semibold">{{ n.izoh_yozildi|default:0 }}</div></div></div></div>
+</div>
+{% if n.yangi_bolimlar %}
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Yaratilgan bo'limlar ({{ n.yangi_bolimlar|length }})</div>
+  <div class="card-body">{% for b in n.yangi_bolimlar %}<span class="badge bg-light text-dark border me-1 mb-1">{{ b }}</span>{% endfor %}</div>
+</div>
+{% endif %}
+<div class="card mb-4">
+  <div class="card-header fw-semibold">O'tkazib yuborilgan qatorlar ({{ n.otkazildi|length }})</div>
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th class="son">Qator №</th><th>Inv. raqam</th><th>Nomi (Excel)</th><th>Sabab</th></tr></thead>
+    <tbody>
+    {% for r in n.otkazildi %}
+      <tr><td class="son">{{ r.0 }}</td><td>{{ r.1|default:"—" }}</td><td>{{ r.2 }}</td><td>{{ r.3 }}</td></tr>
+    {% empty %}
+      <tr><td colspan="4" class="text-body-secondary">Hamma qatorlar qabul qilindi.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endwith %}
+
+{% elif imp.holat == "bekor" %}
+<div class="alert alert-secondary">Bu import bekor qilingan — hech narsa yozilmagan.</div>
+
+{% else %}
+{% if ochiq_reviziya %}
+<div class="alert alert-warning" role="status"><b>Filialda ochiq reviziya bor:</b> {{ ochiq_reviziya.nomi }}. Reviziya yakunlanmaguncha import qilib bo'lmaydi.</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Jami qator</div><div class="fs-3 fw-semibold">{{ xulosa.jami }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Yoziladi (AV)</div><div class="fs-3 fw-semibold text-primary">{{ xulosa.yoziladi }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">O'zgarmaydi (AV)</div><div class="fs-3 fw-semibold">{{ xulosa.ozgarmaydi }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Soni mos emas (AV)</div><div class="fs-3 fw-semibold{% if xulosa.soni_mos_emas %} text-warning{% endif %}">{{ xulosa.soni_mos_emas }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Topilmadi (qator)</div><div class="fs-3 fw-semibold{% if xulosa.topilmadi %} text-danger{% endif %}">{{ xulosa.topilmadi }}</div></div></div></div>
+</div>
+
+<form method="post" action="{% url 'importlar:korib' imp.pk %}" id="tanlov-forma">
+  {% csrf_token %}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Javobgarlar ({{ javobgarlar|length }})</div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Excel'dagi ism</th><th class="son">Qatorlar</th><th>Xodim (panelda)</th><th>Ishonch</th></tr></thead>
+      <tbody>
+      {% for j in javobgarlar %}
+        <tr>
+          <td><label for="xodim_{{ j.index }}">{{ j.ism }}</label></td>
+          <td class="son">{{ j.qator_soni }}</td>
+          <td>
+            <select class="form-select form-select-sm" name="xodim_{{ j.index }}" id="xodim_{{ j.index }}">
+              <option value="">— bo'sh —</option>{{ j.variantlar }}
+            </select>
+            {% if j.ketgan %}<div class="small text-danger">Taklif qilingan xodim ishdan ketgan — boshqasini tanlang.</div>{% endif %}
+          </td>
+          <td><span class="badge {{ j.ishonch_rangi }}">{{ j.ishonch }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-body-secondary">Faylda javobgar ismlari yo'q.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if javobgarlar %}<div class="card-footer"><button type="submit" class="btn btn-sm btn-outline-primary">Tanlovni saqlash</button></div>{% endif %}
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Bo'limlar</div>
+    <div class="card-body">
+      <div class="mb-2"><span class="fw-semibold">Yangi bo'limlar ({{ yangi_bolimlar|length }}):</span>
+        {% for b in yangi_bolimlar %}<span class="badge bg-primary-subtle text-primary-emphasis border me-1 mb-1">{{ b }}</span>{% empty %}<span class="text-body-secondary">yo'q</span>{% endfor %}
+      </div>
+      <div><span class="fw-semibold">Mavjud bo'limlarga moslandi ({{ mavjud_bolimlar|length }}):</span>
+        {% for b in mavjud_bolimlar %}<span class="badge bg-light text-dark border me-1 mb-1">{{ b }}</span>{% empty %}<span class="text-body-secondary">yo'q</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-semibold d-flex flex-wrap align-items-center gap-2">
+      <span class="me-auto">Qatorlar</span>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Filtr">
+        <a class="btn btn-outline-secondary{% if not muammoli %} active{% endif %}" href="{% url 'importlar:korib' imp.pk %}">Hammasi ({{ xulosa.jami }})</a>
+        <a class="btn btn-outline-secondary{% if muammoli %} active{% endif %}" href="{% url 'importlar:korib' imp.pk %}?filtr=muammoli">Muammoli ({{ muammoli_soni }})</a>
+      </div>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover table-sm align-middle mb-0">
+      <thead><tr><th class="son">№</th><th>Inv. raqam</th><th>Nomi (Excel / 1C)</th><th class="son">Soni (Excel / 1C)</th><th>Bo'lim</th><th>Javobgar</th><th>Holat</th><th>Natija</th></tr></thead>
+      <tbody>
+      {% for r in qatorlar %}
+        <tr>
+          <td class="son">{{ r.qator_no }}</td>
+          <td class="text-nowrap">{{ r.inv|default:"—" }}</td>
+          <td>{{ r.nomi_excel }}{% if r.av_id and r.nomi_1c != r.nomi_excel %}<div class="small text-body-secondary">1C: <a href="{% url 'vositalar:kartochka' r.av_id %}">{{ r.nomi_1c }}</a></div>{% endif %}</td>
+          <td class="son text-nowrap">{% if r.soni_excel is None %}—{% else %}{{ r.soni_excel|son }}{% endif %} / {% if r.soni_1c is None %}—{% else %}{{ r.soni_1c|son }}{% endif %}</td>
+          <td>{{ r.bolim|default:"—" }}</td>
+          <td>{{ r.javobgar|default:"—" }}</td>
+          <td>{{ r.holat|default:"—" }}</td>
+          <td><span class="badge {{ r.natija_rangi }}">{{ r.natija_nomi }}</span>{% for o in r.izohlar %}<div class="small text-body-secondary">{{ o }}</div>{% endfor %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-body-secondary">{% if muammoli %}Muammoli qator yo'q.{% else %}Qatorlar yo'q.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <button type="submit" class="btn btn-primary" formaction="{% url 'importlar:bajar' imp.pk %}"
+      data-tasdiq="Taqsimot Excel bo'yicha yozilsinmi? {{ xulosa.yoziladi }} ta AV o'zgaradi; javobgar tanlovlari ham saqlanadi."
+      data-tasdiq-tugma="Import qilish"><i class="cil-check me-1"></i>Import qilish</button>
+    <button type="submit" class="btn btn-outline-danger" form="bekor-forma">Bekor qilish</button>
+  </div>
+</form>
+<form method="post" action="{% url 'importlar:bekor' imp.pk %}" id="bekor-forma" data-tasdiq="Import qoralamasi bekor qilinsinmi?" data-tasdiq-tugma="Bekor qilish" data-tasdiq-xavfli>{% csrf_token %}</form>
+{% endif %}
+{% endblock %}
