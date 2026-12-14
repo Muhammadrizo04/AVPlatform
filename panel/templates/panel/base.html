@@ -26,19 +26,19 @@
   {% with ns=request.resolver_match.namespace nom=request.resolver_match.url_name %}
   <div class="sidebar sidebar-dark sidebar-fixed border-end" id="sidebar">
     <div class="sidebar-header border-bottom">
-      <div class="av-brend"><a href="{% if bosh_huquqi %}{% url 'panel:bosh' %}{% elif korish_huquqi %}{% url 'vositalar:royxat' %}{% else %}{% url 'reviziya:royxat' %}{% endif %}"><img class="av-logotip" src="{% static 'panel/logotip.png' %}" alt="Dom Stroy"></a><div class="av-brend-nom">Asosiy vositalar{% if kompaniya_nomi %} · {{ kompaniya_nomi }}{% elif sozlama_huquqi %}<a class="av-brend-bosh" href="{% url 'panel:umumiy' %}">Kompaniya nomi kiritilmagan</a>{% endif %}</div></div>
+      <div class="av-brend"><a href="{% if bosh_huquqi %}{% url 'panel:bosh' %}{% elif av_huquqi %}{% url 'vositalar:royxat' %}{% elif reviziya_huquqi %}{% url 'reviziya:royxat' %}{% else %}{% url 'panel:bosh' %}{% endif %}"><img class="av-logotip" src="{% static 'panel/logotip.png' %}" alt="Dom Stroy"></a><div class="av-brend-nom">Asosiy vositalar{% if kompaniya_nomi %} · {{ kompaniya_nomi }}{% elif sozlama_huquqi %}<a class="av-brend-bosh" href="{% url 'panel:umumiy' %}">Kompaniya nomi kiritilmagan</a>{% endif %}</div></div>
       <button class="btn-close btn-close-white d-lg-none" type="button" aria-label="Yopish" data-sidebar-toggle></button>
     </div>
     <ul class="sidebar-nav">
       {% block menyu %}
-      {% if korish_huquqi %}
       {% if bosh_huquqi %}<li class="nav-item"><a class="nav-link{% if ns == 'panel' and nom == 'bosh' %} active{% endif %}" href="{% url 'panel:bosh' %}"><i class="nav-icon cil-speedometer"></i> Bosh sahifa</a></li>{% endif %}
+      {% if korish_huquqi %}
       <li class="nav-title">Vositalar</li>
-      <li class="nav-item"><a class="nav-link r-vosita{% if ns == 'vositalar' and nom != 'bolimlar' %} active{% endif %}" href="{% url 'vositalar:royxat' %}"><i class="nav-icon cil-list"></i> AV ro'yxati</a></li>
-      <li class="nav-item"><a class="nav-link r-vosita{% if ns == 'vositalar' and nom == 'bolimlar' %} active{% endif %}" href="{% url 'vositalar:bolimlar' %}"><i class="nav-icon cil-sitemap"></i> Bo'limlar</a></li>
-      <li class="nav-item"><a class="nav-link r-mol{% if ns == 'mol' and nom != 'akt_royxat' and nom != 'akt' %} active{% endif %}" href="{% url 'mol:xodimlar' %}"><i class="nav-icon cil-people"></i> Javobgar shaxslar</a></li>
-      <li class="nav-item"><a class="nav-link r-mol{% if ns == 'mol' and nom == 'akt_royxat' or ns == 'mol' and nom == 'akt' %} active{% endif %}" href="{% url 'mol:akt_royxat' %}"><i class="nav-icon cil-description"></i> Topshirish aktlari{% if akt_qoralama_soni %} <span class="badge bg-warning text-dark ms-auto" title="Tasdiq kutayotgan qoralama aktlar">{{ akt_qoralama_soni }}</span>{% endif %}</a></li>
-      {% else %}
+      {% if av_huquqi %}<li class="nav-item"><a class="nav-link r-vosita{% if ns == 'vositalar' and nom != 'bolimlar' %} active{% endif %}" href="{% url 'vositalar:royxat' %}"><i class="nav-icon cil-list"></i> AV ro'yxati</a></li>{% endif %}
+      {% if bolim_huquqi %}<li class="nav-item"><a class="nav-link r-vosita{% if ns == 'vositalar' and nom == 'bolimlar' %} active{% endif %}" href="{% url 'vositalar:bolimlar' %}"><i class="nav-icon cil-sitemap"></i> Bo'limlar</a></li>{% endif %}
+      {% if javobgar_huquqi %}<li class="nav-item"><a class="nav-link r-mol{% if ns == 'mol' and nom != 'akt_royxat' and nom != 'akt' %} active{% endif %}" href="{% url 'mol:xodimlar' %}"><i class="nav-icon cil-people"></i> Javobgar shaxslar</a></li>{% endif %}
+      {% if akt_huquqi_menyu %}<li class="nav-item"><a class="nav-link r-mol{% if ns == 'mol' and nom == 'akt_royxat' or ns == 'mol' and nom == 'akt' %} active{% endif %}" href="{% url 'mol:akt_royxat' %}"><i class="nav-icon cil-description"></i> Topshirish aktlari{% if akt_qoralama_soni %} <span class="badge bg-warning text-dark ms-auto" title="Tasdiq kutayotgan qoralama aktlar">{{ akt_qoralama_soni }}</span>{% endif %}</a></li>{% endif %}
+      {% elif mobil_huquqi %}
       <li class="nav-title">Reviziya</li>
       <li class="nav-item"><a class="nav-link" href="{% url 'reviziya:mobil' %}"><i class="nav-icon cil-qr-code"></i> Skanerlash (telefon)</a></li>
       {% endif %}

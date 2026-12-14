@@ -49,6 +49,63 @@ def admin_mi(user) -> bool:
     return bool(profil is not None and profil.rol.tizim)
 
 
+# Panelning asosiy bo'limlari (avvalgi umumiy `korish` kaliti): ulardan biri bo'lsa foydalanuvchi panel ishchisi,
+# aks holda reviziya o'tkazuvchi telefon sahifasiga yo'naltiriladi.
+ASOSIY_KORISH = (
+    ("av_korish", "vositalar:royxat"),
+    ("akt_korish", "mol:akt_royxat"),
+    ("javobgar_korish", "mol:xodimlar"),
+    ("bolim_korish", "vositalar:bolimlar"),
+)
+# Qolgan bo'limlar — kirgandan keyingi sahifa navbati (mobil reviziyadan keyin).
+BOSHQA_KORISH = (
+    ("reviziya_korish", "reviziya:royxat"),
+    ("hisobot", "hisobotlar:kesim"),
+    ("chiqim_korish", "chiqimlar:royxat"),
+    ("kirim_korish", "kirimlar:royxat"),
+    ("import", "importlar:yuklash"),
+    ("sozlama", "panel:umumiy"),
+    ("tozalash", "hisobotlar:tozalash"),
+)
+
+
+def asosiy_korish_bor(user) -> bool:
+    """AV ro'yxati, aktlar, javobgarlar yoki bo'limlardan birini ko'radimi (avvalgi `korish`)."""
+    return any(huquqi_bor(user, k) for k, _ in ASOSIY_KORISH)
+
+
+def korish_bor(user) -> bool:
+    """Birorta bo'limning «Ko'rish» huquqi bormi."""
+    return any(huquqi_bor(user, a.kalit) for a in AMALLAR.values() if a.ustun == "korish")
+
+
+def _url_bor(nom: str) -> bool:
+    from django.urls import NoReverseMatch, reverse
+
+    try:
+        reverse(nom)
+    except NoReverseMatch:
+        return False
+    return True
+
+
+def kirish_sahifasi(user) -> str | None:
+    """Kirgandan keyingi sahifa (URL nomi): bosh sahifa -> asosiy bo'lim -> mobil reviziya -> boshqa bo'lim.
+
+    None — panelda ochiladigan sahifa yo'q (kirish rad etiladi)."""
+    if huquqi_bor(user, "bosh_sahifa"):
+        return "panel:bosh"
+    for kalit, nom in ASOSIY_KORISH:
+        if huquqi_bor(user, kalit):
+            return nom
+    if huquqi_bor(user, "reviziya_otkazish"):
+        return "reviziya:mobil"
+    for kalit, nom in BOSHQA_KORISH:
+        if huquqi_bor(user, kalit) and _url_bor(nom):
+            return nom
+    return None
+
+
 def ruxsat_filial_idlar(user) -> set[int] | None:
     """Ruxsat berilgan filial pk'lari; None = hamma filial."""
     if user.is_superuser:
@@ -85,6 +142,7 @@ def amal_kerak(amal: str):
                 raise PermissionDenied
             return view(request, *args, **kwargs)
 
+        ichki.huquq_amali = amal  # testlar va hujjat uchun: view qaysi kalitni talab qiladi
         return ichki
 
     return dekorator

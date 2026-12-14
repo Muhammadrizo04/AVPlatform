@@ -176,7 +176,7 @@ def _xodim_qatori(xodim) -> dict:
     }
 
 
-@amal_kerak("reviziya_boshqarish")
+@amal_kerak("reviziya_ochish")
 def komissiya_xodimlar(request):
     """HTMX: komissiyaga qo'shish uchun 1C xodimlari (ism bo'yicha, ishdan bo'shaganlarsiz)."""
     q = request.GET.get("q", "").strip()[:100]
@@ -188,7 +188,7 @@ def komissiya_xodimlar(request):
     return render(request, "reviziya/_komissiya_natija.html", {"xodimlar": xodimlar, "q": q})
 
 
-@amal_kerak("reviziya_boshqarish")
+@amal_kerak("reviziya_ochish")
 def komissiya_qator(request):
     """HTMX: komissiyaga yangi qator — tanlangan xodim (lavozimi eslab qolingan) yoki 1C'da yo'q odam. Birinchi
     qator rais bo'ladi."""
@@ -206,7 +206,7 @@ def komissiya_qator(request):
     return render(request, "reviziya/_komissiya_qator.html", {"a": a, "rollar": KOMISSIYA_ROLLARI, "yangi": True})
 
 
-@amal_kerak("reviziya_boshqarish")
+@amal_kerak("reviziya_ochish")
 def yangi(request):
     xato, status = "", 200
     if request.method == "POST":
@@ -345,7 +345,7 @@ def sahifa(request, pk):
             korinadigan_aktlar(request.user).filter(izoh=rv.akt_izohi)
             .annotate(qator_soni=Count("qatorlar")).order_by("raqam")
         ),
-        "akt_huquqi": huquqi_bor(request.user, "mol_akt"),
+        "akt_huquqi": huquqi_bor(request.user, "akt_tasdiqlash"),
         "qoralama": MolAkt.Holat.QORALAMA,
         # mobil skan sahifasiga ruxsat bilan bir xil: ochiq, revizor yoki boshqaruvchi (filial cheklovi — yuqorida)
         "skanerlay_oladi": skanerlay_oladi,
@@ -408,7 +408,7 @@ def yakunla_view(request, pk):
 
 
 @require_POST
-@amal_kerak("reviziya_boshqarish")
+@amal_kerak("reviziya_bekor")
 def bekor_view(request, pk):
     return _amal(request, pk, bekor_qil, "Reviziya {nomi} bekor qilindi.")
 

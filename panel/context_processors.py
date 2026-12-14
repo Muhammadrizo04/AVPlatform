@@ -1,6 +1,6 @@
 from django.utils import timezone
 
-from hisoblar.huquqlar import huquqi_bor
+from hisoblar.huquqlar import asosiy_korish_bor, huquqi_bor
 from vositalar.models import Sozlama
 from onec.sinxron import ketma_ket_xatolar, oxirgi_muvaffaqiyatli
 from panel.vazifalar import kutayotgan_ishlar
@@ -42,7 +42,13 @@ def sinxron_holati(request):
         "kutayotgan_jami": sum(i["yangi"] for i in ishlar),
         "hisobot_huquqi": huquqi_bor(request.user, "hisobot"),
         "pul_huquqi": huquqi_bor(request.user, "pul_korish"),
-        "korish_huquqi": huquqi_bor(request.user, "korish"),
+        # Menyu: har bo'lim o'z «Ko'rish» huquqi bilan
+        "korish_huquqi": asosiy_korish_bor(request.user),
+        "av_huquqi": huquqi_bor(request.user, "av_korish"),
+        "bolim_huquqi": huquqi_bor(request.user, "bolim_korish"),
+        "javobgar_huquqi": huquqi_bor(request.user, "javobgar_korish"),
+        "akt_huquqi_menyu": huquqi_bor(request.user, "akt_korish"),
+        "mobil_huquqi": huquqi_bor(request.user, "reviziya_otkazish"),
         "bosh_huquqi": huquqi_bor(request.user, "bosh_sahifa"),
         "reviziya_huquqi": huquqi_bor(request.user, "reviziya_korish"),
         "kompaniya_nomi": Sozlama.ol().kompaniya_nomi,

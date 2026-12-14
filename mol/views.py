@@ -49,7 +49,7 @@ AKT_USTUNLARI = {
 KETGAN = sorovlar.KETGAN
 
 
-@amal_kerak("korish")
+@amal_kerak("javobgar_korish")
 def xodimlar(request):
     filiallar = list(filial_bilan_chekla(Filial.objects.all(), request.user, "pk").order_by("nomi"))
     filial = next((f for f in filiallar if f.pk == son(request.GET.get("filial"))), None)
@@ -94,12 +94,12 @@ def xodimlar(request):
     return render(
         request, "mol/xodimlar.html",
         {"xodimlar": sahifa, "sahifa": sahifa, "query": params.urlencode(), "params": request.GET,
-         "akt_huquqi": huquqi_bor(request.user, "mol_akt"), "korsatkichlar": korsatkichlar, "saralash": saralash,
+         "akt_huquqi": huquqi_bor(request.user, "akt_yaratish"), "korsatkichlar": korsatkichlar, "saralash": saralash,
          "filiallar": filiallar, "filial": filial},
     )
 
 
-@amal_kerak("korish")
+@amal_kerak("javobgar_korish")
 def xodim(request, pk):
     x = sorovlar.korinadigan_xodimlar(request.user).filter(pk=pk).first()
     if x is None:
@@ -122,13 +122,13 @@ def xodim(request, pk):
         "jami_soni": sum((t.soni for t in qatorlar), NOL),
         "jami_qiymat": sum((t.qiymat for t in qatorlar), NOL),
         "aktlar": aktlar.order_by("-raqam"),
-        "akt_huquqi": huquqi_bor(request.user, "mol_akt"),
+        "akt_huquqi": huquqi_bor(request.user, "akt_yaratish"),
         "begona": (ruxsat := ruxsat_filial_idlar(request.user)) is not None and x.filial_id not in ruxsat,
     }
     return render(request, "mol/xodim.html", kontekst)
 
 
-@amal_kerak("korish")
+@amal_kerak("javobgar_korish")
 def ketganlar(request):
     qatorlar = BAYROQLAR["ketgan_xodimda"].so_rov(request.user, timezone.localdate()).order_by("mol__ism", "mol_id", "pk")
     guruhlar: dict[int, dict] = {}
@@ -139,7 +139,7 @@ def ketganlar(request):
     return render(
         request,
         "mol/ketganlar.html",
-        {"guruhlar": list(guruhlar.values()), "akt_huquqi": huquqi_bor(request.user, "mol_akt")},
+        {"guruhlar": list(guruhlar.values()), "akt_huquqi": huquqi_bor(request.user, "akt_yaratish")},
     )
 
 
@@ -193,7 +193,7 @@ def _korinadigan_qatorlar(qatorlar, manba, tanlanganlar: set[int]):
     return list(qatorlar.filter(pk__in=tanlanganlar)) + royxat[:AKT_QATOR_CHEGARASI], kesildi
 
 
-@amal_kerak("mol_akt")
+@amal_kerak("akt_yaratish")
 def akt_yangi(request):
     manba = request.POST if request.method == "POST" else request.GET
     top, qatorlar = _topshiruvchi(request, manba.get("topshiruvchi"))
@@ -244,7 +244,7 @@ def _sana(qiymat) -> date | None:
         return None
 
 
-@amal_kerak("korish")
+@amal_kerak("akt_korish")
 def akt_royxat(request):
     """Barcha ko'rinadigan aktlar (qoralama, tasdiqlangan, bekor) — yangisi tepada."""
     qs = sorovlar.korinadigan_aktlar(request.user).select_related("tuzdi").order_by("-raqam")
@@ -270,7 +270,7 @@ def akt_royxat(request):
     return render(request, "mol/akt_royxat.html", {
         "sahifa": sahifa, "query": params.urlencode(), "holat": holat, "holatlar": MolAkt.Holat.choices,
         "saralash": saralash,
-        "params": request.GET, "akt_huquqi": huquqi_bor(request.user, "mol_akt"),
+        "params": request.GET, "akt_huquqi": huquqi_bor(request.user, "akt_yaratish"),
     })
 
 
@@ -281,7 +281,7 @@ def _akt_yoki_404(request, pk) -> MolAkt:
     return akt
 
 
-@amal_kerak("korish")
+@amal_kerak("akt_korish")
 def akt(request, pk):
     a = _akt_yoki_404(request, pk)
     qatorlar = list(a.qatorlar.select_related("av", "filial", "bolim__ota__ota").order_by("pk"))
@@ -294,13 +294,13 @@ def akt(request, pk):
         "akt": a,
         "qatorlar": qatorlar,
         "jami_qiymat": sum((q.qiymat for q in qatorlar), NOL),
-        "tasdiqlash_mumkin": a.holat == MolAkt.Holat.QORALAMA and huquqi_bor(request.user, "mol_akt"),
+        "tasdiqlash_mumkin": a.holat == MolAkt.Holat.QORALAMA and huquqi_bor(request.user, "akt_tasdiqlash"),
     }
     return render(request, "mol/akt.html", kontekst)
 
 
 @require_POST
-@amal_kerak("mol_akt")
+@amal_kerak("akt_tasdiqlash")
 def akt_tasdiqla(request, pk):
     a = _akt_yoki_404(request, pk)
     try:
@@ -313,7 +313,7 @@ def akt_tasdiqla(request, pk):
 
 
 @require_POST
-@amal_kerak("mol_akt")
+@amal_kerak("akt_bekor")
 def akt_bekor(request, pk):
     a = _akt_yoki_404(request, pk)
     try:
@@ -325,7 +325,7 @@ def akt_bekor(request, pk):
     return redirect("mol:akt", pk=a.pk)
 
 
-@amal_kerak("korish")
+@amal_kerak("akt_korish")
 def akt_pdf(request, pk):
     a = _akt_yoki_404(request, pk)
     javob = HttpResponse(akt_pdf_yarat(a, pul=huquqi_bor(request.user, "pul_korish")), content_type="application/pdf")

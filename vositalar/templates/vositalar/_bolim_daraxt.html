@@ -12,7 +12,7 @@
   </div>
   {% endif %}
   {% if not satrlar %}
-  <div class="card-body text-body-secondary">Bu filialda hali bo'lim yo'q.{% if tahrir_huquqi %} Pastdagi formadan birinchi bo'limni qo'shing (masalan, «1-qavat» yoki «Ombor»).{% endif %}</div>
+  <div class="card-body text-body-secondary">Bu filialda hali bo'lim yo'q.{% if qoshish_huquqi %} Pastdagi formadan birinchi bo'limni qo'shing (masalan, «1-qavat» yoki «Ombor»).{% endif %}</div>
   {% else %}
   <div class="table-responsive">
   <table class="table table-hover align-middle mb-0 bolim-jadval">
@@ -28,7 +28,7 @@
         </td>
         <td class="son" title="O'zida: {{ s.ozida|son }} dona{% if s.ichki %}, ichki bo'limlari bilan: {{ s.soni|son }}{% endif %}">{% if s.soni %}{{ s.soni|son }}{% else %}<span class="text-body-tertiary">—</span>{% endif %}</td>
         <td class="text-end text-nowrap bolim-amallar">
-          {% if tahrir_huquqi %}
+          {% if ochirish_huquqi %}
           <form method="post" action="{% url 'vositalar:bolim_nofaol' b.pk %}" hx-post="{% url 'vositalar:bolim_nofaol' b.pk %}" hx-target="#daraxt" hx-swap="outerHTML" class="d-inline"
                 {% if b.faol %}hx-confirm="«{{ b.nomi }}» faolsizlantirilsinmi? Ichki bo'limlari ham faolsizlanadi; u yangi joylashuv va reviziyada tanlanmaydi."{% endif %}>
             {% if b.faol %}
@@ -45,7 +45,7 @@
   </table>
   </div>
   {% endif %}
-  {% if tahrir_huquqi %}
+  {% if qoshish_huquqi %}
   <div class="card-footer">
   <form method="post" action="{% url 'vositalar:bolim_saqla' %}" hx-post="{% url 'vositalar:bolim_saqla' %}" hx-target="#daraxt" hx-swap="outerHTML">
     <div class="fw-semibold small mb-2">Yangi bo'lim qo'shish</div>

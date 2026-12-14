@@ -6,13 +6,12 @@ kishi va unga biriktirilgan revizorlar; boshqalar reviziyani faqat ko'radi.
 """
 from django.db.models import Q
 
-from hisoblar.huquqlar import huquqi_bor, rol_of
-from hisoblar.models import Rol
+from hisoblar.huquqlar import admin_mi, huquqi_bor
 from vositalar.models import Sozlama
 
 
 def _admin(user) -> bool:
-    return user.is_superuser or rol_of(user) == Rol.ADMIN
+    return admin_mi(user)  # Administrator roli (tizim) yoki superuser
 
 
 def ozgartiradigan_shart(user) -> Q:

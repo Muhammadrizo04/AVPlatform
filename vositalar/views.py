@@ -131,7 +131,7 @@ def _korinish(request) -> str:
     return "kartochka" if request.GET.get("korinish") == "kartochka" else "jadval"
 
 
-@amal_kerak("korish")
+@amal_kerak("av_korish")
 def royxat(request):
     qs = _royxat_qs(request)
     sahifa = sahifala(request, qs, SAHIFA_HAJMI)
@@ -315,7 +315,7 @@ def _taqsimot_kontekst(user, av, **qoshimcha) -> dict:
         "taqsim_huquqi": taqsim_huquqi,
         "holatlar": Holat.choices,
         "bolimlar": list(_bolimlar(user).filter(filial_id__in=guruhlar)) if taqsim_huquqi else [],
-        "mol_akt_huquqi": huquqi_bor(user, "mol_akt"),
+        "mol_akt_huquqi": huquqi_bor(user, "akt_yaratish"),
     }
     kontekst.update(qoshimcha)
     return kontekst
@@ -425,7 +425,7 @@ def _versiya(post) -> int:
     return -1 if versiya is None else versiya
 
 
-@amal_kerak("korish")
+@amal_kerak("av_korish")
 def kartochka(request, pk):
     tahrir = huquqi_bor(request.user, "av_tahrir")
     post = request.method == "POST"
@@ -558,7 +558,7 @@ def rasm_asosiy(request, pk):
     return render(request, "vositalar/_rasmlar.html", _rasmlar_kontekst(request.user, av))
 
 
-@amal_kerak("korish")
+@amal_kerak("av_korish")
 def rasm_fayl(request, rasm_pk):
     """Rasm faylini Django orqali beradi (MEDIA_URL emas): AV ko'rinish qoidasi shu yerda ham tekshiriladi."""
     rasm = get_object_or_404(Rasm, pk=rasm_pk)
@@ -600,6 +600,8 @@ def _bolim_kontekst(request, filial, tanlangan=None, xato=""):
         ],
         "bolimsiz": ozida.get(None, NOL),
         "tahrir_huquqi": huquqi_bor(request.user, "bolim_tahrir"),
+        "qoshish_huquqi": huquqi_bor(request.user, "bolim_qoshish"),
+        "ochirish_huquqi": huquqi_bor(request.user, "bolim_ochirish"),
         "xato": xato,
     }
     if tanlangan is not None:
@@ -612,7 +614,7 @@ def _id(qiymat) -> int:
     return son(qiymat) or 0
 
 
-@amal_kerak("korish")
+@amal_kerak("bolim_korish")
 def bolimlar(request):
     """Filial bo'limlari daraxti va tanlangan bo'limdagi AV'lar (soni bilan)."""
     filiallar = list(_ruxsat_filiallar(request.user))
@@ -637,7 +639,7 @@ def bolimlar(request):
 
 
 @require_POST
-@amal_kerak("bolim_tahrir")
+@amal_kerak("bolim_korish")
 def bolim_saqla(request):
     """Bo'lim yaratish / nomlash / ko'chirish (HTMX). Xato matni bo'lakda (400), 500 bo'lmaydi."""
     filial = _ruxsat_filiallar(request.user).filter(pk=_id(request.POST.get("filial"))).first()
@@ -648,6 +650,9 @@ def bolim_saqla(request):
         bolim = Bolim.objects.filter(filial=filial, pk=_id(request.POST["bolim"])).first()
         if bolim is None:
             raise Http404
+    # Yangi bo'lim — «Qo'shish», mavjudini nomlash/ko'chirish — «O'zgartirish»
+    if not huquqi_bor(request.user, "bolim_tahrir" if bolim is not None else "bolim_qoshish"):
+        raise PermissionDenied
     ota = bolimlar_xizmat.SAQLA  # `ota` maydoni yuborilmasa — o'zgarmaydi; bo'sh qiymat — ildiz
     if "ota" in request.POST and not request.POST["ota"]:
         ota = None
@@ -673,7 +678,7 @@ def bolim_saqla(request):
 
 
 @require_POST
-@amal_kerak("bolim_tahrir")
+@amal_kerak("bolim_ochirish")
 def bolim_nofaol(request, pk):
     """Faol bo'limni (pastkilari bilan) faolsizlantiradi; faolsizini qayta faollashtiradi (HTMX)."""
     bolim = filial_bilan_chekla(Bolim.objects.select_related("filial"), request.user).filter(pk=pk).first()

@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from hisobotlar.servis import filial_va_tur_kesimi, jami
-from hisoblar.huquqlar import amal_kerak, filial_bilan_chekla, huquqi_bor
+from hisoblar.huquqlar import amal_kerak, filial_bilan_chekla, huquqi_bor, kirish_sahifasi
 from onec.models import AV
 from vositalar.bayroqlar import BAYROQLAR, bayroq_sonlari
 from vositalar.models import Holat, Taqsimot
@@ -67,15 +67,16 @@ def salomlashuv(soat: int) -> str:
 
 
 def bosh(request):
-    # Revizor panelga kirmaydi (`korish` yo'q): uning bosh sahifasi — «Mening reviziyalarim» (spec §3.2)
-    if not huquqi_bor(request.user, "korish") and huquqi_bor(request.user, "reviziya_otkazish"):
-        return redirect("reviziya:mobil")
-    if huquqi_bor(request.user, "korish") and not huquqi_bor(request.user, "bosh_sahifa"):
-        return redirect("vositalar:royxat")  # hisobchi — ish sahifasi AV ro'yxati
+    # Bosh sahifa huquqi yo'q rol o'z birinchi bo'limiga o'tadi: hisobchi — AV ro'yxati, revizor — «Mening
+    # reviziyalarim» (spec §3.2). Hech qaysi bo'lim bo'lmasa — `_bosh` 403 beradi.
+    if request.user.is_authenticated and not huquqi_bor(request.user, "bosh_sahifa"):
+        sahifa = kirish_sahifasi(request.user)
+        if sahifa is not None:
+            return redirect(sahifa)
     return _bosh(request)
 
 
-@amal_kerak("korish")
+@amal_kerak("bosh_sahifa")
 def _bosh(request):
     bugun = timezone.localdate()
     pul = huquqi_bor(request.user, "pul_korish")

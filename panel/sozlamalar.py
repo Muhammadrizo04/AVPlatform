@@ -131,7 +131,7 @@ class FoydalanuvchiForma(forms.Form):
         user = self.user or User()
         profil = None if yangi else Profil.objects.get_or_create(user=user)[0]
         eski = {} if yangi else {
-            "username": user.username, "ism": user.first_name, "rol": profil.rol, "is_active": user.is_active,
+            "username": user.username, "ism": user.first_name, "rol": profil.rol_id, "is_active": user.is_active,
             "hamma_filial": profil.hamma_filial, "filiallar": sorted(profil.filiallar.values_list("nomi", flat=True)),
         }
         user.username, user.first_name = d["username"], d["ism"]
@@ -143,12 +143,12 @@ class FoydalanuvchiForma(forms.Form):
             user.set_unusable_password()
         user.save()
         profil = profil or Profil(user=user)
-        profil.rol = d["rol"]
+        profil.rol_id = d["rol"]
         profil.hamma_filial = d["hamma_filial"]
         profil.save()
         profil.filiallar.set(d["filiallar"])
         yangi_q = {
-            "username": user.username, "ism": user.first_name, "rol": profil.rol, "is_active": user.is_active,
+            "username": user.username, "ism": user.first_name, "rol": profil.rol_id, "is_active": user.is_active,
             "hamma_filial": profil.hamma_filial, "filiallar": sorted(f.nomi for f in d["filiallar"]),
         }
         _farq_yoz(self.kim, user, eski, yangi_q)
@@ -174,7 +174,7 @@ def foydalanuvchi_tahrir(request, pk):
     profil = Profil.objects.filter(user=user).first()
     boshlangich = {
         "username": user.username, "ism": user.first_name, "is_active": user.is_active,
-        "rol": profil.rol if profil else Rol.REVIZOR,
+        "rol": profil.rol_id if profil else Rol.REVIZOR,
         "filiallar": profil.filiallar.all() if profil else [],
         "hamma_filial": profil.hamma_filial if profil else False,
     }

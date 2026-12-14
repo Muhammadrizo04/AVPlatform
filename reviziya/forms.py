@@ -8,13 +8,20 @@ from hisoblar.models import Rol
 from onec.models import Filial
 from vositalar.models import Bolim
 
-# Revizor bo'la oladigan rollar (`reviziya_otkazish` huquqi bor rollar)
-REVIZOR_ROLLARI = (Rol.REVIZOR, Rol.ADMIN, Rol.HISOBCHI)
+
+
+def revizor_rollari() -> list[str]:
+    """Revizor bo'la oladigan rollar kodi: `reviziya_otkazish` huquqi bor rollar va Administrator."""
+    return list(
+        Rol.objects.filter(Q(tizim=True) | Q(huquqlar__contains=["reviziya_otkazish"])).values_list("kod", flat=True)
+    )
 
 
 class _RevizorMaydoni(forms.ModelMultipleChoiceField):
     def label_from_instance(self, user):
-        return f"{user.get_full_name() or user.get_username()} ({user.profil.get_rol_display()})"
+        profil = getattr(user, "profil", None)
+        rol = profil.rol.nomi if profil is not None else "Administrator"  # profilsiz superuser
+        return f"{user.get_full_name() or user.get_username()} ({rol})"
 
 
 class _BolimMaydoni(forms.ModelChoiceField):
@@ -30,11 +37,13 @@ def _filiali_bor(user, filial) -> bool:
 
 def _revizor_tanlovi(user):
     """Revizor bo'la oladigan faol foydalanuvchilar — faqat so'rovchining filiallarida ishlay oladiganlar."""
-    revizorlar = get_user_model().objects.filter(is_active=True, profil__rol__in=REVIZOR_ROLLARI)
+    revizorlar = get_user_model().objects.filter(
+        Q(profil__rol__in=revizor_rollari()) | Q(is_superuser=True), is_active=True
+    )
     idlar = ruxsat_filial_idlar(user)
     if idlar is not None:
         revizorlar = revizorlar.filter(Q(profil__hamma_filial=True) | Q(profil__filiallar__in=idlar))
-    return revizorlar.select_related("profil").distinct().order_by("first_name", "last_name", "username")
+    return revizorlar.select_related("profil__rol").distinct().order_by("first_name", "last_name", "username")
 
 
 def _begonalarni_tekshir(forma, filial) -> None:

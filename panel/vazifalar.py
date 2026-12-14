@@ -9,7 +9,7 @@ from django.db.models import Exists, OuterRef
 from django.urls import reverse
 
 from chiqimlar.models import ChiqimHujjat
-from hisoblar.huquqlar import huquqi_bor, ruxsat_filial_idlar
+from hisoblar.huquqlar import asosiy_korish_bor, huquqi_bor, ruxsat_filial_idlar
 from mol.models import MolAkt, MolAktQator
 from reviziya.models import Reviziya
 
@@ -41,7 +41,7 @@ def _ishlar(user) -> list[dict]:
             chekla(ChiqimHujjat.objects.filter(holat=H.TASDIQLANGAN, ozgargan_soni__isnull=False)),
             f"{url}?holat={H.TASDIQLANGAN}&ozgargan=1", "cil-warning", "chiqim")
     # Qoralama МОЛ aktlari (masalan, reviziyada revizor Javobgar shaxsga biriktirgan AV'lar)
-    if huquqi_bor(user, "mol_akt"):
+    if huquqi_bor(user, "akt_tasdiqlash"):
         aktlar = MolAkt.objects.filter(holat=MolAkt.Holat.QORALAMA)
         if idlar is not None:  # `mol.sorovlar.korinadigan_aktlar` bilan bir xil: barcha qatorlari ruxsat etilgan filialda
             aktlar = aktlar.exclude(Exists(MolAktQator.objects.filter(akt=OuterRef("pk")).exclude(filial__in=idlar)))
@@ -49,7 +49,7 @@ def _ishlar(user) -> list[dict]:
             f"{reverse('mol:akt_royxat')}?holat={MolAkt.Holat.QORALAMA}", "cil-description", "akt")
     # Revizor sifatida biriktirilgan ochiq reviziyalar
     if huquqi_bor(user, "reviziya_korish"):
-        url = reverse("reviziya:royxat") + "?holat=ochiq" if huquqi_bor(user, "korish") else reverse("reviziya:mobil")
+        url = reverse("reviziya:royxat") + "?holat=ochiq" if asosiy_korish_bor(user) else reverse("reviziya:mobil")
         ish("reviziya", "Siz revizor bo'lgan ochiq reviziya",
             chekla(Reviziya.objects.filter(holat=Reviziya.Holat.OCHIQ, revizorlar=user)).distinct(), url, "cil-task",
             "reviziya")

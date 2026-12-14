@@ -62,7 +62,7 @@ def test_foydalanuvchi_yaratish_rol_filial(client_admin, filial_yarat):
     })
     assert javob.status_code == 302
     user = User.objects.get(username="yangi")
-    assert user.profil.rol == "hisobchi" and user.first_name == "Ali Valiyev"
+    assert user.profil.rol_id == "hisobchi" and user.first_name == "Ali Valiyev"
     assert set(user.profil.filiallar.all()) == {a, b}
     assert user.check_password(KUCHLI) and user.is_active
     assert Jurnal.objects.filter(obyekt_turi="auth.user", obyekt_id=str(user.pk)).exists()
@@ -108,7 +108,7 @@ def test_foydalanuvchi_tahrir_parolsiz_va_faolsizlantirish(client_admin, foydala
     javob = client_admin.post(url, {"username": user.username, "ism": "Yangi Ism", "rol": "rahbar"})
     assert javob.status_code == 302
     user.refresh_from_db()
-    assert user.first_name == "Yangi Ism" and user.profil.rol == "rahbar" and not user.is_active
+    assert user.first_name == "Yangi Ism" and user.profil.rol_id == "rahbar" and not user.is_active
     assert user.check_password(PAROL)  # parol bo'sh -> o'zgarmadi
     client_admin.post(url, {"username": user.username, "rol": "rahbar", "is_active": "on", "parol": "Boshqa-parol-2026!"})
     user.refresh_from_db()
@@ -120,7 +120,7 @@ def test_admin_ozini_ochira_olmaydi(client_admin, admin_user):
     assert client_admin.post(url, {"username": admin_user.username, "rol": "admin"}).status_code == 200  # faol emas
     assert client_admin.post(url, {"username": admin_user.username, "rol": "hr", "is_active": "on"}).status_code == 200
     admin_user.refresh_from_db()
-    assert admin_user.is_active and admin_user.profil.rol == "admin"
+    assert admin_user.is_active and admin_user.profil.rol_id == "admin"
 
 
 def test_foydalanuvchi_tahrir_notogri_pk(client_admin):

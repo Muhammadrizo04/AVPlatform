@@ -153,7 +153,7 @@ def _tasdiqlash_kontekst(request, chiqim, qatorlar, **qosh):
     return kontekst
 
 
-@amal_kerak("chiqim_korish")
+@amal_kerak("chiqim_tasdiqlash")
 def tasdiqlash(request, pk):
     chiqim = filial_bilan_chekla(ChiqimHujjat.objects.select_related("av", "filial", "qabul_filial", "kim"), request.user).filter(pk=pk).first()
     if chiqim is None:
