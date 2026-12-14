@@ -14,7 +14,7 @@ from .oqish import ExcelQator
 
 APOSTROF = str.maketrans({c: "'" for c in "‘’ʻʼ`´"})
 NOM_CHEGARA, NOM_FARQ = 0.6, 0.1  # takror inv: nom o'xshashligi
-ISM_CHEGARA = 0.85  # xodim ismi o'xshashligi
+ISM_CHEGARA = 0.85  # familiyasiz (faqat ism) xodim uchun ism o'zagi o'xshashligi
 BOLIM_NOMI_UZUNLIGI = 255  # Bolim.nomi max_length
 ODDIY_HOLATLAR = {Holat.ISHLATILMOQDA.value, Holat.NOSOZ.value}  # Excel faqat shularni beradi
 
@@ -58,16 +58,67 @@ def _nomzodlar() -> list[tuple[int, int | None, frozenset, str]]:
     return natija
 
 
-def _prefiks_mos(a: list[str], b: frozenset) -> bool:
-    """Familiya teng va ism prefiksi mos (`Sardor` ~ `Sardorjon`), Excel tartibi har ikki yo'nalishda."""
-    if len(a) < 2:
-        return False
-    for fam, ism in ((a[0], a[1]), (a[1], a[0])):
-        if fam in b and any(
-            w != fam and min(len(w), len(ism)) >= 3 and (w.startswith(ism) or ism.startswith(w)) for w in b
-        ):
-            return True
-    return False
+ISM_QOSHIMCHALARI = ("jon", "bek", "hon", "boy")
+
+
+def _ozak(soz: str) -> str:
+    """Ism o'zagi: `x`->`h`, oxiridagi -jon/-bek/-xon/-boy olib tashlanadi (`Sardorbek`, `Sardorjon` -> `sardor`)."""
+    soz = soz.replace("x", "h")
+    for q in ISM_QOSHIMCHALARI:
+        if soz.endswith(q) and len(soz) - len(q) >= 3:
+            return soz[: -len(q)]
+    return soz
+
+
+FAMILIYA_CHEGARA = 0.8  # familiya imlo farqi (Ma'murov ~ Mamurov)
+ISM_OZAK_CHEGARA = 0.75  # ism o'zagi imlo farqi (Maqsad ~ Maqsud)
+
+
+def _oxshash(a: str, b: str) -> float:
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def _ism_bahosi(ism: str, soz: str) -> float:
+    """1.0 — o'zaklar teng yoki biri ikkinchisining boshi (`Sardor` ~ `Sardorjon` ~ `Sardorbek`); aks holda o'zaklar
+    o'xshashligi (`Sherxon` ~ `Sherzod` past chiqadi)."""
+    if min(len(ism), len(soz)) >= 3 and (ism.startswith(soz) or soz.startswith(ism)):
+        return 1.0
+    i, s = _ozak(ism), _ozak(soz)
+    return 1.0 if i == s else _oxshash(i, s)
+
+
+def _juft_bahosi(sozlar: list[str], x_sozlar: frozenset) -> float | None:
+    """Familiya va ism alohida solishtiriladi (Excel tartibi har ikki yo'nalishda): familiya ≥ FAMILIYA_CHEGARA va
+    ism o'zagi ≥ ISM_OZAK_CHEGARA bo'lsa — o'rtacha baho, aks holda None. Butun matnni solishtirish familiyasi boshqa
+    (`Xamidov` ~ `Axmedov`) yoki ismi boshqa (`Ahadjon` ~ `Bahodirjon`) odamni taklif qilib yuborardi."""
+    if len(sozlar) < 2 or len(x_sozlar) < 2:
+        return None
+    eng = None
+    for fam, ism in ((sozlar[0], sozlar[1]), (sozlar[1], sozlar[0])):
+        for t1 in x_sozlar:
+            f = 1.0 if t1 == fam else _oxshash(fam.replace("x", "h"), t1.replace("x", "h"))
+            if f < FAMILIYA_CHEGARA:
+                continue
+            for t2 in x_sozlar:
+                if t2 == t1:
+                    continue
+                i = _ism_bahosi(ism, t2)
+                if i >= ISM_OZAK_CHEGARA:
+                    baho = (f + i) / 2
+                    eng = baho if eng is None else max(eng, baho)
+    return eng
+
+
+def _faqat_ism_mos(sozlar: list[str], filial_id, nomzodlar) -> int | None:
+    """1C'da familiyasiz kiritilgan xodim (bitta so'z, masalan «Jaxongir (menejer)»): shu filialda Excel ismining
+    bironta so'zi bilan o'zagi o'xshash yagona xodim bo'lsa — uning pk'si."""
+    ozaklar = [_ozak(s) for s in sozlar]
+    mos = [
+        pk for pk, x_filial, x_sozlar, _ in nomzodlar
+        if x_filial == filial_id and len(x_sozlar) == 1
+        and any(SequenceMatcher(None, o, _ozak(next(iter(x_sozlar)))).ratio() >= ISM_CHEGARA for o in ozaklar)
+    ]
+    return mos[0] if len(mos) == 1 else None
 
 
 def _taklif(ism: str, filial_id, nomzodlar) -> tuple[int | None, str]:
@@ -84,15 +135,21 @@ def _taklif(ism: str, filial_id, nomzodlar) -> tuple[int | None, str]:
     if aniq:
         return None, "topilmadi"  # bir xil ismli bir necha xodim
 
-    matn = " ".join(sorted(sozlar))
+    if "," in ism or ";" in ism:
+        return None, "topilmadi"  # bir necha kishi — foydalanuvchi o'zi tanlaydi
+
     baholar = []
-    for pk, x_filial, x_sozlar, x_matn in nomzodlar:
-        baho = 1.0 if _prefiks_mos(sozlar, x_sozlar) else SequenceMatcher(None, matn, x_matn).ratio()
-        if baho >= ISM_CHEGARA:
+    for pk, x_filial, x_sozlar, _ in nomzodlar:
+        baho = _juft_bahosi(sozlar, x_sozlar)
+        if baho is not None:
             baholar.append(((baho, x_filial == filial_id), pk))
     baholar.sort(reverse=True)
     if baholar and (len(baholar) == 1 or baholar[0][0] > baholar[1][0]):
         return baholar[0][1], "taxminiy"
+    if not baholar:
+        yagona = _faqat_ism_mos(sozlar, filial_id, nomzodlar)
+        if yagona is not None:
+            return yagona, "taxminiy"
     return None, "topilmadi"
 
 

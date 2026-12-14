@@ -66,6 +66,62 @@ def test_xodim_taxminiy(filial, xodim_yarat):
     assert xodim_taklif("Arslonov Sardor", filial) == (x.pk, "taxminiy")
 
 
+def test_xodim_ism_qoshimchasi_farqli(filial, xodim_yarat):
+    # 1C: «Arslonov Sardorbek(Menejer)», Excel: «Arslonov Sardorjon» — familiya teng, ism o'zagi (Sardor) teng.
+    x = xodim_yarat("Arslonov Sardorbek(Menejer)", filial)
+    assert xodim_taklif("Arslonov Sardorjon", filial) == (x.pk, "taxminiy")
+
+
+def test_xodim_faqat_ism_shu_filialda(filial, xodim_yarat):
+    # 1C'da familiyasiz: «Jaxongir ( FLOOR Menejeri )»; Excel: «Komilov Johongirjon» (x/h, a/o farqi).
+    x = xodim_yarat("Jaxongir ( FLOOR Menejeri )", filial)
+    assert xodim_taklif("Komilov Johongirjon", filial) == (x.pk, "taxminiy")
+
+
+def test_xodim_faqat_ism_boshqa_filialda_taklif_qilinmaydi(filial, filial_yarat, xodim_yarat):
+    xodim_yarat("Jaxongir ( FLOOR Menejeri )", filial_yarat("G"))
+    assert xodim_taklif("Komilov Johongirjon", filial) == (None, "topilmadi")
+
+
+def test_xodim_faqat_ism_ikkita_bolsa_topilmadi(filial, xodim_yarat):
+    xodim_yarat("Jaxongir (menejer)", filial)
+    xodim_yarat("Jahongir (kassir)", filial)
+    assert xodim_taklif("Komilov Johongirjon", filial) == (None, "topilmadi")
+
+
+def test_xodim_boshqa_familiya_ayni_ism_mos_emas(filial, xodim_yarat):
+    xodim_yarat("Karimov Sardorbek", filial)
+    assert xodim_taklif("Arslonov Sardorjon", filial) == (None, "topilmadi")
+
+
+def test_xodim_boshqa_familiya_oxshash_ism_mos_emas(filial, xodim_yarat):
+    xodim_yarat("Axmedov Abdulhamidjon(stoyanshik)", filial)
+    assert xodim_taklif("Xamidov Abdulxamidjon", filial) == (None, "topilmadi")
+
+
+def test_xodim_ayni_familiya_boshqa_ism_mos_emas(filial, xodim_yarat):
+    xodim_yarat("Mamajonov Bahodirjon (Bosh direktor)", filial)
+    xodim_yarat("Tumanov Sherzod (YukYig'uvchi)", filial)
+    assert xodim_taklif("Mamajonov Ahadjon", filial) == (None, "topilmadi")
+    assert xodim_taklif("Tumanov Sherxon", filial) == (None, "topilmadi")
+
+
+def test_xodim_imlo_farqlari_taxminiy(filial, xodim_yarat):
+    a = xodim_yarat("Ma'murov Azimjon", filial)
+    b = xodim_yarat("Maqsudjon Abduraxmonov", filial)
+    c = xodim_yarat("Hamdamov Abdurahmon (Smm)", filial)
+    assert xodim_taklif("Mamurov Azimjon", filial) == (a.pk, "taxminiy")
+    assert xodim_taklif("Abduraxmonov Maqsadjon", filial) == (b.pk, "taxminiy")
+    assert xodim_taklif("Xamdamov Abdulraxmon", filial) == (c.pk, "taxminiy")
+
+
+def test_xodim_bir_necha_kishi_taklif_qilinmaydi(filial, xodim_yarat):
+    xodim_yarat("Rahmonov Muslimbek (nasiyachi)", filial)
+    xodim_yarat("Farhodjon 99 932 07 01", filial)
+    assert xodim_taklif("Rahmonov Muslimbek, Saydaliyev Azamjon", filial) == (None, "topilmadi")
+    assert xodim_taklif("Ergashev Ergashali, Oripov Farxodjon", filial) == (None, "topilmadi")
+
+
 def test_xodim_topilmadi(filial, xodim_yarat):
     xodim_yarat("Karimov Bobur", filial)
     assert xodim_taklif("Toshmatov Sardor", filial) == (None, "topilmadi")
