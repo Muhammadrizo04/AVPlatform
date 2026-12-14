@@ -219,6 +219,58 @@ def test_takror_inv_aniqlanmadi(filial, av_yarat, imp_yarat):
     assert korib.topilmadi == [(5, "INV_2", "Kuler", sabab), (6, "INV_3", "Printer HP", sabab)]
 
 
+BOSHQA_AV = "Inv. raqam 1C'da boshqa AV'ga tegishli: "
+
+
+def test_excelda_takror_inv_nom_boyicha_ajratiladi(filial, av_yarat, imp_yarat):
+    # Koppon: INV_100821 — Excel'da kamera (soni bo'sh) va «Kuler aparat» (2); 1C'da faqat «Kuller aparat» (2).
+    kuler = av_yarat(filial, "INV_100821", "Kuller aparat", 2)
+    korib = tahlil(imp_yarat(filial, [
+        {"inv": "INV_100821", "nomi": "1 DS-2CD2047G2-L(2.8mm)(C)(O-STD) Ko'cha uchun kuzatuv kamera", "soni": None},
+        {"inv": "INV_100821", "nomi": "Kuler aparat", "soni": SON(2), "bolim": "Vitrina"},
+    ]))
+    [n] = korib.avlar
+    assert n.av_id == kuler.pk and n.natija == "yoziladi" and n.qator_nolar == [6]
+    assert n.maqsad == {("vitrina", None, "ishlatilmoqda"): 2}
+    assert korib.topilmadi == [
+        (5, "INV_100821", "1 DS-2CD2047G2-L(2.8mm)(C)(O-STD) Ko'cha uchun kuzatuv kamera", BOSHQA_AV + "Kuller aparat"),
+    ]
+
+
+def test_excelda_takror_inv_oxshash_nomlar(filial, av_yarat, imp_yarat):
+    # «DOSKA katta» va «DOSKA kichkina» bir-biriga o'xshash, lekin 1C nomi aynan «DOSKA kichkina».
+    av_yarat(filial, "INV_100028", "DOSKA kichkina", 1)
+    korib = tahlil(imp_yarat(filial, [
+        {"inv": "INV_100028", "nomi": "DOSKA katta", "soni": None},
+        {"inv": "INV_100028", "nomi": "DOSKA kichkina", "soni": SON(1), "bolim": "Ofis"},
+    ]))
+    [n] = korib.avlar
+    assert n.natija == "yoziladi" and n.qator_nolar == [6]
+    assert [t[0] for t in korib.topilmadi] == [5]
+
+
+def test_excelda_takror_inv_soni_mos_bolsa_tegilmaydi(filial, av_yarat, imp_yarat):
+    # Bir AV ikki xonada (nomlari biroz farqli) — soni mos, hech biri chiqarib tashlanmaydi.
+    av_yarat(filial, "INV_5", "Stul 1", 2)
+    korib = tahlil(imp_yarat(filial, [
+        {"inv": "INV_5", "nomi": "Stul 1", "soni": SON(1), "bolim": "Ofis"},
+        {"inv": "INV_5", "nomi": "Stul 2", "soni": SON(1), "bolim": "Ombor"},
+    ]))
+    [n] = korib.avlar
+    assert n.natija == "yoziladi" and n.qator_nolar == [5, 6] and korib.topilmadi == []
+
+
+def test_excelda_takror_inv_ajratsa_ham_soni_mos_emas(filial, av_yarat, imp_yarat):
+    # Nom bo'yicha ajratilgandan keyin ham soni mos kelmasa — avvalgidek soni_mos_emas, hech kim chiqarilmaydi.
+    av_yarat(filial, "INV_6", "Kuler aparat", 3)
+    korib = tahlil(imp_yarat(filial, [
+        {"inv": "INV_6", "nomi": "Kamera", "soni": None},
+        {"inv": "INV_6", "nomi": "Kuler aparat", "soni": SON(2)},
+    ]))
+    [n] = korib.avlar
+    assert n.natija == "soni_mos_emas" and n.qator_nolar == [5, 6] and korib.topilmadi == []
+
+
 def test_soni_mos_emas(filial, av_yarat, imp_yarat):
     av_yarat(filial, "INV_1", "Stol", 2)
     [n] = tahlil(imp_yarat(filial, [{"inv": "INV_1", "nomi": "Stol", "soni": SON(1)}])).avlar

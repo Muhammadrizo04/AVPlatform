@@ -227,6 +227,26 @@ def _av_tanla(q: ExcelQator, nomzodlar: list) -> tuple[AV | None, str]:
     return None, TAKROR_ANIQLANMADI
 
 
+BOSHQA_AVGA_TEGISHLI = "Inv. raqam 1C'da boshqa AV'ga tegishli: "
+
+
+def _takror_qatorlarni_ajrat(av, qs: list[ExcelQator], jami: Decimal) -> tuple[list[ExcelQator], list[ExcelQator]]:
+    """Excel'da bitta inv. raqam turli narsalarga berilgan (masalan, kamera va «Kuler aparat»), 1C'da esa shu inv
+    bilan bitta AV bor. Faqat soni mos kelmay qolgan holda: nomi 1C nomiga eng o'xshash qatorlar (≥ NOM_CHEGARA va
+    eng yaxshisidan NOM_FARQ ichida) qoldiriladi — qolganlari bilan soni mos kelsa, (qoldirilgan, chiqarilgan),
+    aks holda hech narsa o'zgarmaydi. Soni allaqachon mos bo'lsa (bir AV bir necha xonada) — tegilmaydi."""
+    if len(qs) < 2 or _excel_soni(qs, jami) == jami:
+        return qs, []
+    nom = norm(av.nomi)
+    baho = {q.qator_no: SequenceMatcher(None, norm(q.nomi), nom).ratio() for q in qs}
+    eng = max(baho.values())
+    chegara = max(NOM_CHEGARA, eng - NOM_FARQ)
+    qol = [q for q in qs if baho[q.qator_no] >= chegara]
+    if not qol or len(qol) == len(qs) or _excel_soni(qol, jami) != jami:
+        return qs, []
+    return qol, [q for q in qs if baho[q.qator_no] < chegara]
+
+
 def _bolim_korinish(matn: str) -> str:
     """Excel bo'lim nomi: bo'shliqlar bitta, `Bolim.nomi` uzunligigacha qirqilgan."""
     return " ".join((matn or "").split())[:BOLIM_NOMI_UZUNLIGI].rstrip()
@@ -328,6 +348,15 @@ def tahlil(imp) -> Korib:
             continue
         guruh[av.pk].append(q)
         avlar_map[av.pk] = av
+
+    for av_id in list(guruh):
+        qol, chiqdi = _takror_qatorlarni_ajrat(avlar_map[av_id], guruh[av_id], qoldiq[av_id])
+        if chiqdi:
+            guruh[av_id] = qol
+            topilmadi.extend(
+                (q.qator_no, q.inv, q.nomi, BOSHQA_AVGA_TEGISHLI + avlar_map[av_id].nomi) for q in chiqdi
+            )
+    topilmadi.sort(key=lambda t: t[0])
 
     # Javobgarlar: foydalanuvchi tanlovi/saqlangan taklif, bo'lmasa avtomatik taklif
     nomzodlar = None
