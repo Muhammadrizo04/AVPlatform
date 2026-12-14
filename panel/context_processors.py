@@ -1,6 +1,6 @@
 from django.utils import timezone
 
-from hisoblar.huquqlar import asosiy_korish_bor, huquqi_bor
+from hisoblar.huquqlar import admin_mi, asosiy_korish_bor, huquqi_bor
 from vositalar.models import Sozlama
 from onec.sinxron import ketma_ket_xatolar, oxirgi_muvaffaqiyatli
 from panel.vazifalar import kutayotgan_ishlar
@@ -53,6 +53,8 @@ def sinxron_holati(request):
         "reviziya_huquqi": huquqi_bor(request.user, "reviziya_korish"),
         "kompaniya_nomi": Sozlama.ol().kompaniya_nomi,
         "sozlama_huquqi": huquqi_bor(request.user, "sozlama"),
+        # Foydalanuvchilar va rollar — faqat Administrator roli yoki superuser
+        "admin_huquqi": admin_mi(request.user),
         "tozalash_huquqi": huquqi_bor(request.user, "tozalash"),
         "import_huquqi": huquqi_bor(request.user, "import"),
         "joriy_vaqt": joriy_vaqt(),

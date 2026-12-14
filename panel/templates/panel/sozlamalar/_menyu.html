@@ -1,6 +1,9 @@
 {% with nom=request.resolver_match.url_name %}
 <ul class="nav nav-tabs mb-3 amallar">
+  {% if admin_huquqi %}
   <li class="nav-item"><a class="nav-link{% if nom == 'foydalanuvchilar' or nom == 'foydalanuvchi_tahrir' %} active{% endif %}" href="{% url 'panel:foydalanuvchilar' %}">Foydalanuvchilar</a></li>
+  <li class="nav-item"><a class="nav-link{% if nom == 'rollar' or nom == 'rol_yangi' or nom == 'rol_tahrir' %} active{% endif %}" href="{% url 'panel:rollar' %}">Rollar</a></li>
+  {% endif %}
   <li class="nav-item"><a class="nav-link{% if nom == 'av_turlari' or nom == 'av_turi_tahrir' %} active{% endif %}" href="{% url 'panel:av_turlari' %}">AV turlari</a></li>
   <li class="nav-item"><a class="nav-link{% if nom == 'umumiy' %} active{% endif %}" href="{% url 'panel:umumiy' %}">Umumiy</a></li>
   <li class="nav-item"><a class="nav-link{% if nom == 'yorliq_olchamlari' or nom == 'yorliq_olchami_tahrir' %} active{% endif %}" href="{% url 'panel:yorliq_olchamlari' %}">Yorliq o'lchamlari</a></li>

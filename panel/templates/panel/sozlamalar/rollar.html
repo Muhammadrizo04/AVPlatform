@@ -1,0 +1,39 @@
+{% extends "panel/base.html" %}
+{% block sarlavha %}Rollar{% endblock %}
+{% block yol %}Tizim{% endblock %}
+{% block kontent %}
+<h1>Sozlamalar</h1>
+{% include "panel/sozlamalar/_menyu.html" %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <p class="text-body-secondary small mb-0">Rol — foydalanuvchiga qaysi bo'limlar ochiqligi va ularda nima qila olishi. Filial cheklovi rolda emas, foydalanuvchining o'zida.</p>
+  <a class="btn btn-primary btn-sm" href="{% url 'panel:rol_yangi' %}"><i class="cil-plus me-1"></i>Yangi rol</a>
+</div>
+<div class="card mb-4">
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Nomi</th><th class="son">Foydalanuvchilar</th><th class="son">Huquqlar</th><th class="text-end"><span class="visually-hidden">Amallar</span></th></tr></thead>
+  <tbody>
+  {% for r in rollar %}
+    <tr>
+      <td class="fw-semibold">{{ r.nomi }}{% if r.tizim %} <span class="badge text-bg-light" title="Barcha huquqlar; tahrirlanmaydi va o'chirilmaydi">tizim</span>{% endif %}</td>
+      <td class="son">{{ r.foydalanuvchi_soni }}</td>
+      <td class="son">{% if r.tizim %}hammasi{% else %}{{ r.huquq_soni }}{% endif %}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'panel:rol_tahrir' r.pk %}">{% if r.tizim %}Ko'rish{% else %}Tahrirlash{% endif %}</a>
+        <form method="post" action="{% url 'panel:rol_nusxa' r.pk %}" class="d-inline">{% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-secondary" title="Shu huquqlar bilan yangi rol">Nusxa</button>
+        </form>
+        {% if not r.tizim %}
+        <form method="post" action="{% url 'panel:rol_ochir' r.pk %}" class="d-inline"
+              data-tasdiq="«{{ r.nomi }}» roli butunlay o'chirilsinmi?{% if r.foydalanuvchi_soni %} Unda {{ r.foydalanuvchi_soni }} ta foydalanuvchi bor — avval ularni boshqa rolga o'tkazing.{% endif %}" data-tasdiq-tugma="O'chirish" data-tasdiq-xavfli>{% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger">O'chirish</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

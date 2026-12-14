@@ -18,8 +18,8 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from hisoblar.huquqlar import amal_kerak
-from hisoblar.models import Profil, Rol, RolKod
+from hisoblar.huquqlar import admin_kerak, amal_kerak
+from hisoblar.models import Profil, Rol
 from jurnal.models import Jurnal
 from jurnal.yoz import yoz
 from onec.client import OneCClient
@@ -79,7 +79,7 @@ def parol_xatolari(xato: ValidationError) -> list[str]:
 class FoydalanuvchiForma(forms.Form):
     username = forms.CharField(label="Login", max_length=150, validators=[UnicodeUsernameValidator()])
     ism = forms.CharField(label="Ism", max_length=150, required=False)
-    rol = forms.ChoiceField(label="Rol", choices=RolKod.choices)
+    rol = forms.ChoiceField(label="Rol")
     filiallar = forms.ModelMultipleChoiceField(
         label="Filiallar", queryset=Filial.objects.order_by("nomi"), required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
@@ -92,6 +92,7 @@ class FoydalanuvchiForma(forms.Form):
     def __init__(self, *args, user=None, kim=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user, self.kim = user, kim
+        self.fields["rol"].choices = list(Rol.objects.order_by("-tizim", "nomi").values_list("kod", "nomi"))
         if user is None:
             self.fields["parol"].required = True
             del self.fields["is_active"]
@@ -117,11 +118,18 @@ class FoydalanuvchiForma(forms.Form):
                 validate_password(parol, self.user or User(username=data.get("username", "")))
             except ValidationError as xato:
                 self.add_error("parol", parol_xatolari(xato))
+        yangi_tizim = Rol.objects.filter(kod=data.get("rol"), tizim=True).exists()
         if self.user is not None and self.user.pk == getattr(self.kim, "pk", None):
             if "is_active" in data and not data["is_active"]:
                 self.add_error("is_active", "O'zingizni faolsizlantira olmaysiz.")
-            if data.get("rol") and data["rol"] != Rol.ADMIN:
+            if data.get("rol") and not yangi_tizim:
                 self.add_error("rol", "O'zingizning administrator rolingizni olib tashlay olmaysiz.")
+        if self.user is not None and data.get("rol") and (not yangi_tizim or not data.get("is_active", True)):
+            # Oxirgi faol administratorni boshqa rolga o'tkazib yoki faolsizlantirib bo'lmaydi (hamma qulflanmasin)
+            admin_edi = self.user.is_active and Profil.objects.filter(user=self.user, rol__tizim=True).exists()
+            boshqalar = Profil.objects.filter(rol__tizim=True, user__is_active=True).exclude(user=self.user)
+            if admin_edi and not boshqalar.exists():
+                self.add_error(None, "Oxirgi faol administrator: avval boshqa foydalanuvchiga Administrator rolini bering.")
         return data
 
     @transaction.atomic
@@ -157,18 +165,18 @@ class FoydalanuvchiForma(forms.Form):
         return user
 
 
-@amal_kerak("sozlama")
+@admin_kerak
 def foydalanuvchilar(request):
     forma = FoydalanuvchiForma(request.POST or None, kim=request.user)
     if request.method == "POST" and forma.is_valid():
         forma.saqla()
         messages.success(request, "Foydalanuvchi yaratildi.")
         return redirect("panel:foydalanuvchilar")
-    royxat = User.objects.select_related("profil").prefetch_related("profil__filiallar").order_by("username")
+    royxat = User.objects.select_related("profil__rol").prefetch_related("profil__filiallar").order_by("username")
     return render(request, "panel/sozlamalar/foydalanuvchilar.html", {"royxat": royxat, "forma": forma})
 
 
-@amal_kerak("sozlama")
+@admin_kerak
 def foydalanuvchi_tahrir(request, pk):
     user = _ol(User, pk)
     profil = Profil.objects.filter(user=user).first()

@@ -107,7 +107,7 @@
 </form>
 
 <div class="amallar mt-3">
-  <a href="{% url 'vositalar:royxat_excel' %}?{{ query }}" class="btn btn-sm btn-outline-success"><i class="cil-spreadsheet me-1"></i>Excel</a>
+  {% if hisobot_huquqi %}<a href="{% url 'vositalar:royxat_excel' %}?{{ query }}" class="btn btn-sm btn-outline-success"><i class="cil-spreadsheet me-1"></i>Excel</a>{% endif %}
   {% if yorliq_huquqi and params.bolim or yorliq_huquqi and params.bayroq %}
   <a href="{% url 'yorliqlar:tanlash' %}?{% if params.bolim %}bolim={{ params.bolim|urlencode }}{% endif %}{% if params.bolim and params.bayroq %}&{% endif %}{% if params.bayroq %}bayroq={{ params.bayroq|urlencode }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="cil-print me-1"></i>Filtrdagi hammasiga yorliq</a>
   {% endif %}

@@ -146,3 +146,17 @@ def amal_kerak(amal: str):
         return ichki
 
     return dekorator
+
+
+def admin_kerak(view):
+    """Dekorator: foydalanuvchi va rollarni boshqarish — faqat Administrator roli yoki superuser.
+
+    `sozlama` huquqi bor boshqa rol ham 403 oladi (o'ziga administrator huquqini berib ololmasin)."""
+
+    @wraps(view)
+    def ichki(request, *args, **kwargs):
+        if not admin_mi(request.user):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+
+    return amal_kerak("sozlama")(ichki)

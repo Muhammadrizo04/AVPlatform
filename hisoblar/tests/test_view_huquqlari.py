@@ -183,3 +183,13 @@ def test_menyu_bolim_bayroqlari(foydalanuvchi):
     assert f'href="{reverse("mol:xodimlar")}"' not in matn
     assert "Yangi akt" not in matn  # akt_yaratish yo'q
     assert client.get(reverse("vositalar:royxat")).status_code == 403
+
+
+def test_excel_tugmasi_faqat_hisobot_bilan(foydalanuvchi):
+    Rol.objects.create(kod="faqat_av", nomi="Faqat AV", huquqlar=["av_korish"])
+    client = Client()
+    client.force_login(foydalanuvchi("faqat_av"))
+    matn = client.get(reverse("vositalar:royxat")).content.decode()
+    assert reverse("vositalar:royxat_excel") not in matn
+    client.force_login(foydalanuvchi(Rol.HISOBCHI))
+    assert reverse("vositalar:royxat_excel") in client.get(reverse("vositalar:royxat")).content.decode()
