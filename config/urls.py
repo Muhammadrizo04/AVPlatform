@@ -14,5 +14,6 @@ urlpatterns = [
     path("chiqimlar/", include("chiqimlar.urls")),
     path("hisobotlar/", include("hisobotlar.urls")),
     path("reviziya/", include("reviziya.urls")),
+    path("import/", include("importlar.urls")),
     path("admin/", admin.site.urls),
 ]

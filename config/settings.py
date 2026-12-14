@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "reviziya",
     "yorliqlar",
     "hisobotlar",
+    "importlar",
     "panel",
 ]
 

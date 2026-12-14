@@ -25,7 +25,7 @@ def test_admin_hamma_amal(foydalanuvchi):
     assert set(HUQUQLAR) == {
         "korish", "bosh_sahifa", "av_tahrir", "taqsimot", "bolim_tahrir", "mol_akt",
         "yorliq", "tozalash", "hisobot", "sozlama", "sinxron", "pul_korish", "chiqim_korish",
-        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish",
+        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish", "import",
     }
     for amal in HUQUQLAR:
         assert huquqi_bor(admin, amal) is True, amal
@@ -35,7 +35,7 @@ def test_hisobchi_amallari(foydalanuvchi):
     u = foydalanuvchi(Rol.HISOBCHI)
     for amal in (
         "av_tahrir", "taqsimot", "bolim_tahrir", "mol_akt", "yorliq", "hisobot", "korish",
-        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish",
+        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish", "import",
     ):
         assert huquqi_bor(u, amal) is True, amal
     for amal in ("sozlama", "sinxron", "tozalash", "bosh_sahifa"):
@@ -46,7 +46,7 @@ def test_hr_amallari(foydalanuvchi):
     u = foydalanuvchi(Rol.HR)
     for amal in ("mol_akt", "hisobot", "korish", "reviziya_korish"):
         assert huquqi_bor(u, amal) is True, amal
-    for amal in ("av_tahrir", "taqsimot", "yorliq", "pul_korish", "reviziya_boshqarish", "reviziya_otkazish"):
+    for amal in ("av_tahrir", "taqsimot", "yorliq", "pul_korish", "reviziya_boshqarish", "reviziya_otkazish", "import"):
         assert huquqi_bor(u, amal) is False, amal
 
 

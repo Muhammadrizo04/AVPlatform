@@ -26,6 +26,7 @@ HUQUQLAR: dict[str, set[str]] = {
     "reviziya_boshqarish": {Rol.ADMIN, Rol.HISOBCHI, Rol.REVIZOR},
     "reviziya_otkazish": {Rol.ADMIN, Rol.HISOBCHI, Rol.REVIZOR},
     "reviziya_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR, Rol.RAHBAR, Rol.REVIZOR},
+    "import": {Rol.ADMIN, Rol.HISOBCHI},
     "sozlama": {Rol.ADMIN},
     "sinxron": {Rol.ADMIN},
 }

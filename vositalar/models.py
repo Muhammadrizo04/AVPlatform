@@ -122,6 +122,7 @@ class TaqsimotHarakat(models.Model):
         HISOBDAN_CHIQARILDI = "hisobdan_chiqarildi", "Hisobdan chiqarildi"
         REVIZIYA = "reviziya", "Reviziya"
         CHIQIM_QAYTARILDI = "chiqim_qaytarildi", "1C chiqimi qaytarildi"
+        EXCEL_IMPORT = "excel_import", "Excel import"
 
     av = models.ForeignKey("onec.AV", on_delete=models.PROTECT, related_name="taqsimot_harakatlari")
     filial = models.ForeignKey("onec.Filial", on_delete=models.PROTECT, related_name="+")
