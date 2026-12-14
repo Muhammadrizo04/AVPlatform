@@ -27,6 +27,9 @@ HUQUQLAR: dict[str, set[str]] = {
     "reviziya_otkazish": {Rol.ADMIN, Rol.HISOBCHI, Rol.REVIZOR},
     "reviziya_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR, Rol.RAHBAR, Rol.REVIZOR},
     "import": {Rol.ADMIN, Rol.HISOBCHI},
+    # «1C kirimlari»: ko'rish — chiqimlarni ko'radiganlar; joylash (bo'lim/javobgar berish) — taqsimot huquqi borlar
+    "kirim_korish": {Rol.ADMIN, Rol.HISOBCHI, Rol.HR},
+    "kirim_joylash": {Rol.ADMIN, Rol.HISOBCHI},
     "sozlama": {Rol.ADMIN},
     "sinxron": {Rol.ADMIN},
 }

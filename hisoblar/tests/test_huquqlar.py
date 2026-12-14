@@ -25,7 +25,7 @@ def test_admin_hamma_amal(foydalanuvchi):
     assert set(HUQUQLAR) == {
         "korish", "bosh_sahifa", "av_tahrir", "taqsimot", "bolim_tahrir", "mol_akt",
         "yorliq", "tozalash", "hisobot", "sozlama", "sinxron", "pul_korish", "chiqim_korish",
-        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish", "import",
+        "reviziya_boshqarish", "reviziya_otkazish", "reviziya_korish", "import", "kirim_korish", "kirim_joylash",
     }
     for amal in HUQUQLAR:
         assert huquqi_bor(admin, amal) is True, amal
