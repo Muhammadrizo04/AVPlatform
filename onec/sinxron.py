@@ -296,6 +296,9 @@ def _harakatlar(qatorlar, dan, gacha, avlar, tashkilotlar, filiallar, ozgarishla
             vid=q["vid"],
             soni=_son(q.get("soni")),
             summa=_son(q.get("summa")),
+            izoh=_matn(q, "izoh").strip(),
+            masul=_matn(q, "masul").strip()[:255],
+            kontragent=_matn(q, "kontragent").strip()[:255],
         ))
     Harakat1C.objects.filter(
         sana__gte=timezone.make_aware(dan, zona), sana__lte=timezone.make_aware(gacha, zona)

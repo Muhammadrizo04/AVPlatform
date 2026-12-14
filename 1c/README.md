@@ -65,6 +65,10 @@ bo'sh emas (`ism` = `СокрЛП(Наименование)`; ketganlik — `Н�
 («... (bo'lib to'lash)») platforma sinxronida tashlab yuboriladi. Manba almashgach eski yozuvlarga bog'langan narsalar
 `manage.py xodim_kochir` bilan ko'chiriladi (`docs/ishga-tushirish-windows.md`, 7.1).
 
+1.3.0: `/harakatlar` har qatorida hujjat rekvizitlari ham: `izoh` (`Изох`), `masul` (`ПРЕДСТАВЛЕНИЕ(Ответственный)`),
+`kontragent` (`ПРЕДСТАВЛЕНИЕ(Контрагент)`) — platformadagi «1C kirimlari» sahifasi uchun. Texnik foydalanuvchida
+`Пользователи`/`Клиентлар` ni o'qish huquqi bo'lmasa, so'rov shu maydonlarsiz bajariladi (sinxron to'xtamaydi).
+
 Kengaytma HTTP-servislari yoqilganini va sessiyalar qayta ishlatilishini tekshiring:
 
 ```xml

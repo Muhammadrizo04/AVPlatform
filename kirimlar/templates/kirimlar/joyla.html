@@ -1,0 +1,64 @@
+{% extends "panel/base.html" %}
+{% load jadval %}
+{% block sarlavha %}Joylash — {{ av.nomi }}{% endblock %}
+{% block yol %}1C kirimlari{% endblock %}
+{% block kontent %}
+<a class="small" href="{% if keyin %}{{ keyin }}{% else %}{% url 'kirimlar:royxat' %}{% endif %}">‹ 1C kirimlari</a>
+<h1 class="mb-3">Joylash: {{ av.nomi }}</h1>
+
+<div class="card mb-3"><div class="card-body small">
+  <div><span class="text-body-secondary">Filial:</span> {{ filial.nomi }}{% if av.inv_raqam %} · <span class="text-body-secondary">Inv:</span> {{ av.inv_raqam }}{% endif %}</div>
+  {% if kirim %}
+  <div><span class="text-body-secondary">1C hujjati:</span> {{ kirim.tur_nomi }} {{ kirim.hujjat_raqami }}, {{ kirim.sana|date:"d.m.Y" }} — {{ kirim.soni|son }} dona{% if kirim.masul %} · {{ kirim.masul }}{% endif %}</div>
+  {% if kirim.kontragent %}<div><span class="text-body-secondary">Kontragent:</span> {{ kirim.kontragent }}</div>{% endif %}
+  {% if kirim.izoh %}<div><span class="text-body-secondary">Izoh:</span> {{ kirim.izoh|linebreaksbr }}</div>{% endif %}
+  {% endif %}
+</div></div>
+
+{% if xato %}<div class="alert alert-danger py-2">{{ xato }}</div>{% endif %}
+
+{% if qatorlar %}
+<form method="post" class="card"><div class="card-body">
+  {% csrf_token %}
+  <input type="hidden" name="hujjat" value="{{ hujjat }}">
+  <input type="hidden" name="keyin" value="{{ keyin }}">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Qaysi qismdan</label>
+      <select class="form-select" name="qator">
+        {% for t in qatorlar %}<option value="{{ t.pk }}" {% if post.qator == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.soni|son }} dona — bo'limsiz, {% if t.mol %}{{ t.mol.ism }}{% else %}javobgarsiz{% endif %}, {{ t.get_holat_display }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Soni</label>
+      <input class="form-control" name="soni" inputmode="decimal" value="{% if post.soni %}{{ post.soni }}{% else %}{{ standart_soni|son }}{% endif %}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Holat</label>
+      <select class="form-select" name="holat">
+        {% for kalit, nomi in holatlar %}<option value="{{ kalit }}" {% if post.holat == kalit or not post.holat and kalit == qatorlar.0.holat %}selected{% endif %}>{{ nomi }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Bo'lim</label>
+      <select class="form-select" name="bolim" required>
+        <option value="">— tanlang —</option>
+        {% for b in bolimlar %}<option value="{{ b.pk }}" {% if post.bolim == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.nomi }}</option>{% endfor %}
+      </select>
+      {% if not bolimlar %}<div class="form-text text-danger">Bu filialda faol bo'lim yo'q — avval «Bo'limlar» da yarating.</div>{% endif %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Javobgar</label>
+      <select class="form-select" name="mol">
+        <option value="">— o'zgarmaydi —</option>
+        {% for x in xodimlar %}<option value="{{ x.pk }}" {% if post.mol == x.pk|stringformat:"s" %}selected{% endif %}>{{ x.ism }}{% if x.filial %} ({{ x.filial.nomi }}){% endif %}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+</div>
+<div class="card-footer"><button type="submit" class="btn btn-primary">Joylash</button></div>
+</form>
+{% else %}
+<div class="alert alert-success">Bu AV filialda to'liq joylangan — bo'limsiz qism qolmagan.</div>
+{% endif %}
+{% endblock %}

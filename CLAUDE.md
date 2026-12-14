@@ -38,6 +38,12 @@
 - Invariant saqlanadi: Excel soni 1C qoldig'iga teng bo'lmagan AV o'tkazib yuboriladi (yozishda qoldiq qayta tekshiriladi).
 - Qulflar: sinxron `7310001` (`pg_try_advisory_xact_lock`, band bo'lsa rad), reviziya `7310003` va ochiq reviziya bo'lsa rad; Taqsimot qatorlari bitta so'rovda pk tartibida `select_for_update`.
 
+## 1C kirimlari
+- Ilova `kirimlar`: `Harakat1C` (vid=kirim, soni > 0) hujjat × AV × filial bo'yicha; jadval yo'q — holat taqsimotdan:
+  filialda AV'ning bo'limsiz qatori bo'lsa «Joylanmagan». Kirim taqsimotga sinxronda o'zi tushadi (tasdiqsiz).
+- «Joylash» (`vositalar.amallar.joyla`): bo'limsiz qismdan bo'lim + (ixtiyoriy) javobgar + holat bir amalda,
+  sabab `kirim_joylandi`. Huquqlar `kirim_korish`, `kirim_joylash`. Izoh/mas'ul/kontragent — AVSinxron 1.3.0.
+
 ## Buyruqlar
 - Testlar (Windows, lokal): `venv\Scripts\python.exe -m pytest -q` (`.env` shart emas; `config.settings_test`; PostgreSQL rol `av`/`av`, CREATEDB)
 - Sinxron: `python manage.py sinxron` (to'liq: `--toliq`)

@@ -55,6 +55,23 @@ def mol_ozgartir(qator: Taqsimot, soni: Decimal, mol, kim, hujjat_izoh: str = ""
     )
 
 
+def joyla(qator: Taqsimot, soni: Decimal, bolim, mol, holat: str, kim, hujjat_izoh: str = "") -> Taqsimot:
+    """1C kirimidan kelgan (bo'limsiz) `soni` donaga bir amalda bo'lim, javobgar va holat beradi («1C kirimlari»).
+    `mol=None` — javobgar o'zgarmaydi."""
+    if bolim is None:
+        raise AmalXato("Bo'limni tanlang.")
+    if bolim.filial_id != qator.filial_id:
+        raise AmalXato("Bo'lim boshqa filialga tegishli.")
+    if not bolim.faol:
+        raise AmalXato("Bo'lim faol emas.")
+    if holat not in Holat.values:
+        raise AmalXato("Noma'lum holat.")
+    return _ozgartir(
+        qator, soni, kim, Sabab.KIRIM_JOYLANDI, bolim=bolim.pk, mol=_SAQLA if mol is None else mol.pk, holat=holat,
+        hujjat_izoh=hujjat_izoh[:255],
+    )
+
+
 def kamaytir(qator: Taqsimot, soni: Decimal, kim) -> None:
     """1C'da kamaygan, lekin taqsimotda ortiqcha qolgan (farq < 0) `soni` donani qatordan ayiradi."""
     soni = _tekshir_soni(soni, qator.soni)

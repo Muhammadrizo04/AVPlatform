@@ -169,6 +169,12 @@ Tekshiruv (serverda): `curl.exe -I https://av.dsyuksak.uz:8092/static/panel/htmx
    uchun `--juft ESKI_ID=YANGI_ID`. Ko'chiriladi: taqsimotdagi javobgar, qoralama aktlar, ochiq reviziyalar, qoralama
    importlar, komissiya lavozimi. Tasdiqlangan aktlar va tarix o'zgarmaydi. Qayta ishga tushirish xavfsiz.
 
+### 7.2. AVSinxron 1.3.0 («1C kirimlari» uchun hujjat izohi)
+
+`AVSinxron_1.3.0.cfe` ni 7.1-banddagi kabi yuklang (Версия `1.3.0`), keyin serverda `git pull`, `migrate`,
+`Restart-Service AV-platforma` va bir marta `manage.py sinxron --toliq` — eski kirimlarga ham izoh, mas'ul va
+kontragent yoziladi. Kengaytma yangilanmasa ham sahifa ishlaydi, faqat izoh ustuni bo'sh.
+
 ## 8. Sinxron va zaxira vazifalari
 
 ```powershell

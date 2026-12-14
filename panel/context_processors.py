@@ -34,6 +34,7 @@ def sinxron_holati(request):
     chiqim_soni = sum(i["soni"] for i in ishlar if i["tur"] == "chiqim") or None
     return {
         "chiqim_huquqi": huquqi_bor(request.user, "chiqim_korish"),
+        "kirim_huquqi": huquqi_bor(request.user, "kirim_korish"),
         "chiqim_kutilmoqda_soni": chiqim_soni,
         "akt_qoralama_soni": sum(i["soni"] for i in ishlar if i["tur"] == "akt"),
         "kutayotgan_ishlar": ishlar,

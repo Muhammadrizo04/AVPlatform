@@ -148,6 +148,10 @@ class Harakat1C(models.Model):
     vid = models.CharField(max_length=10, choices=Vid.choices)
     soni = models.DecimalField(max_digits=15, decimal_places=3)
     summa = models.DecimalField(max_digits=15, decimal_places=2)
+    # Hujjat rekvizitlari (AVSinxron 1.3.0+; oldingi versiyada yoki o'qish huquqi bo'lmasa — bo'sh)
+    izoh = models.TextField(blank=True)
+    masul = models.CharField(max_length=255, blank=True)
+    kontragent = models.CharField(max_length=255, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["hujjat_ref"]), models.Index(fields=["sana"])]

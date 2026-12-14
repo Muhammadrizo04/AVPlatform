@@ -42,6 +42,9 @@
       <li class="nav-title">Reviziya</li>
       <li class="nav-item"><a class="nav-link" href="{% url 'reviziya:mobil' %}"><i class="nav-icon cil-qr-code"></i> Skanerlash (telefon)</a></li>
       {% endif %}
+      {% if kirim_huquqi %}
+      <li class="nav-item"><a class="nav-link r-chiqim{% if ns == 'kirimlar' %} active{% endif %}" href="{% url 'kirimlar:royxat' %}"><i class="nav-icon cil-arrow-thick-to-bottom"></i> 1C kirimlari</a></li>
+      {% endif %}
       {% if chiqim_huquqi %}
       <li class="nav-item"><a class="nav-link r-chiqim{% if ns == 'chiqimlar' %} active{% endif %}" href="{% url 'chiqimlar:royxat' %}"><i class="nav-icon cil-swap-horizontal"></i> 1C chiqimlari{% if chiqim_kutilmoqda_soni %} <span class="badge bg-danger ms-auto">{{ chiqim_kutilmoqda_soni }}</span>{% endif %}</a></li>
       {% endif %}

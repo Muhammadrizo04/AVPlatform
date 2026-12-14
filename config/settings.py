@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "jurnal",
     "vositalar",
     "chiqimlar",
+    "kirimlar",
     "mol",
     "reviziya",
     "yorliqlar",

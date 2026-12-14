@@ -12,6 +12,7 @@ urlpatterns = [
     path("yorliqlar/", include("yorliqlar.urls")),
     path("mol/", include("mol.urls")),
     path("chiqimlar/", include("chiqimlar.urls")),
+    path("kirimlar/", include("kirimlar.urls")),
     path("hisobotlar/", include("hisobotlar.urls")),
     path("reviziya/", include("reviziya.urls")),
     path("import/", include("importlar.urls")),
