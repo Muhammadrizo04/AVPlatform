@@ -146,7 +146,7 @@ def _javobgarlar(imp: ExcelImport, qatorlar: list[ExcelQator], yorliqlar: dict[i
             # JS'siz ham joriy qiymat yuboriladi; JS qolgan variantlarni `<template>` dan qo'shadi
             tanlangan = f'<option value="{xodim_id}" selected>{yorliqlar[xodim_id]}</option>'
         natija.append({
-            "index": i, "ism": ism, "ishonch": ISHONCH_NOMI.get(ishonch, ishonch),
+            "index": i, "ism": ism, "ishonch_kalit": ishonch, "ishonch": ISHONCH_NOMI.get(ishonch, ishonch),
             "ishonch_rangi": ISHONCH_RANGI.get(ishonch, "bg-secondary"),
             "tanlangan": mark_safe(tanlangan),  # yorliq escape() qilingan
             "ketgan": xodim_id is not None and xodim_id not in yorliqlar,
@@ -191,6 +191,17 @@ def _qatorlar(qatorlar: list[ExcelQator], korib) -> list[dict]:
     return natija
 
 
+# Qatorlar filtri (`?filtr=`): xulosa kartalari va «Muammoli» tugmasi shu kalitlar bilan bosiladi.
+QATOR_FILTRLARI = {
+    "muammoli": ("Muammoli", lambda r: r["tartib"] < 3),
+    "yoziladi": ("Yoziladi", lambda r: r["natija"] == "yoziladi"),
+    "ozgarmaydi": ("O'zgarmaydi", lambda r: r["natija"] == "ozgarmaydi"),
+    "soni_mos_emas": ("Soni mos emas", lambda r: r["natija"] == "soni_mos_emas"),
+    "topilmadi": ("Topilmadi", lambda r: r["natija"] == "topilmadi"),
+    "ozgaradi": ("Javobgar/holat o'zgaradi", lambda r: r["mol_holat_ozgaradi"]),
+}
+
+
 @amal_kerak("import")
 def korib(request, pk):
     imp = _imp_ol(request, pk)
@@ -200,8 +211,8 @@ def korib(request, pk):
         elif _tanlov_saqla(request, imp):
             messages.success(request, "Javobgar tanlovi saqlandi.")
         filtr = request.POST.get("filtr") or request.GET.get("filtr")
-        if filtr == "muammoli":
-            return redirect(reverse("importlar:korib", args=[imp.pk]) + "?filtr=muammoli")
+        if filtr in QATOR_FILTRLARI:
+            return redirect(reverse("importlar:korib", args=[imp.pk]) + "?filtr=" + filtr)
         return redirect("importlar:korib", pk=imp.pk)
 
     kontekst = {"imp": imp}
@@ -209,7 +220,10 @@ def korib(request, pk):
         qatorlar = [ExcelQator.jsondan(d) for d in imp.qatorlar]
         kr = tahlil(imp)
         hamma = _qatorlar(qatorlar, kr)
-        muammoli = request.GET.get("filtr") == "muammoli"
+        filtr = request.GET.get("filtr")
+        if filtr not in QATOR_FILTRLARI:
+            filtr = ""
+        muammoli = filtr == "muammoli"
         avlar = kr.avlar
         variantlar, yorliqlar = _xodim_variantlari(imp)
         kontekst.update({
@@ -225,9 +239,11 @@ def korib(request, pk):
             "xodim_variantlari": mark_safe(variantlar),  # nomlar escape() qilingan
             "yangi_bolimlar": sorted(kr.bolim_nomlari[n] for n, b in kr.bolimlar.items() if b is None),
             "mavjud_bolimlar": sorted(kr.bolim_nomlari[n] for n, b in kr.bolimlar.items() if b is not None),
-            "qatorlar": [r for r in hamma if r["tartib"] < 3] if muammoli else hamma,
+            "qatorlar": [r for r in hamma if QATOR_FILTRLARI[filtr][1](r)] if filtr else hamma,
             "muammoli_soni": sum(1 for r in hamma if r["tartib"] < 3),
             "muammoli": muammoli,
+            "filtr": filtr,
+            "filtr_nomi": QATOR_FILTRLARI[filtr][0] if filtr else "",
             "ochiq_reviziya": Reviziya.objects.filter(filial=imp.filial, holat=Reviziya.Holat.OCHIQ).first(),
         })
     return render(request, "importlar/korib.html", kontekst)

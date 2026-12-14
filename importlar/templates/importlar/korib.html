@@ -54,26 +54,39 @@
 <div class="alert alert-warning" role="status"><b>Filialda ochiq reviziya bor:</b> {{ ochiq_reviziya.nomi }}. Reviziya yakunlanmaguncha import qilib bo'lmaydi.</div>
 {% endif %}
 
+{# Kartalar bosiladi — pastdagi «Qatorlar» jadvali shu toifaga filtrlanadi (AV ro'yxatidagi kabi) #}
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Jami qator</div><div class="fs-3 fw-semibold">{{ xulosa.jami }}</div></div></div></div>
-  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Yoziladi (AV)</div><div class="fs-3 fw-semibold text-primary">{{ xulosa.yoziladi }}</div></div></div></div>
-  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">O'zgarmaydi (AV)</div><div class="fs-3 fw-semibold">{{ xulosa.ozgarmaydi }}</div></div></div></div>
-  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Soni mos emas (AV)</div><div class="fs-3 fw-semibold{% if xulosa.soni_mos_emas %} text-warning{% endif %}">{{ xulosa.soni_mos_emas }}</div></div></div></div>
-  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Topilmadi (qator)</div><div class="fs-3 fw-semibold{% if xulosa.topilmadi %} text-danger{% endif %}">{{ xulosa.topilmadi }}</div></div></div></div>
-  <div class="col-6 col-md"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Javobgar/holat o'zgaradi (AV)</div><div class="fs-3 fw-semibold{% if xulosa.mol_holat_ozgaradi %} text-warning{% endif %}">{{ xulosa.mol_holat_ozgaradi }}</div></div></div></div>
+  <div class="col-6 col-md"><a href="{% url 'importlar:korib' imp.pk %}#qatorlar" data-filtr-havola="" class="card h-100 text-reset text-decoration-none{% if not filtr %} border-primary{% endif %}"><div class="card-body"><div class="small text-body-secondary">Jami qator</div><div class="fs-3 fw-semibold">{{ xulosa.jami }}</div></div></a></div>
+  <div class="col-6 col-md"><a href="?filtr=yoziladi#qatorlar" data-filtr-havola="yoziladi" class="card h-100 text-reset text-decoration-none{% if filtr == 'yoziladi' %} border-primary{% endif %}"><div class="card-body"><div class="small text-body-secondary">Yoziladi (AV)</div><div class="fs-3 fw-semibold text-primary">{{ xulosa.yoziladi }}</div></div></a></div>
+  <div class="col-6 col-md"><a href="?filtr=ozgarmaydi#qatorlar" data-filtr-havola="ozgarmaydi" class="card h-100 text-reset text-decoration-none{% if filtr == 'ozgarmaydi' %} border-primary{% endif %}"><div class="card-body"><div class="small text-body-secondary">O'zgarmaydi (AV)</div><div class="fs-3 fw-semibold">{{ xulosa.ozgarmaydi }}</div></div></a></div>
+  <div class="col-6 col-md"><a href="?filtr=soni_mos_emas#qatorlar" data-filtr-havola="soni_mos_emas" class="card h-100 text-reset text-decoration-none{% if filtr == 'soni_mos_emas' %} border-primary{% endif %}"><div class="card-body"><div class="small text-body-secondary">Soni mos emas (AV)</div><div class="fs-3 fw-semibold{% if xulosa.soni_mos_emas %} text-warning{% endif %}">{{ xulosa.soni_mos_emas }}</div></div></a></div>
+  <div class="col-6 col-md"><a href="?filtr=topilmadi#qatorlar" data-filtr-havola="topilmadi" class="card h-100 text-reset text-decoration-none{% if filtr == 'topilmadi' %} border-primary{% endif %}"><div class="card-body"><div class="small text-body-secondary">Topilmadi (qator)</div><div class="fs-3 fw-semibold{% if xulosa.topilmadi %} text-danger{% endif %}">{{ xulosa.topilmadi }}</div></div></a></div>
+  <div class="col-6 col-md"><a href="?filtr=ozgaradi#qatorlar" data-filtr-havola="ozgaradi" class="card h-100 text-reset text-decoration-none{% if filtr == 'ozgaradi' %} border-primary{% endif %}"><div class="card-body"><div class="small text-body-secondary">Javobgar/holat o'zgaradi (AV)</div><div class="fs-3 fw-semibold{% if xulosa.mol_holat_ozgaradi %} text-warning{% endif %}">{{ xulosa.mol_holat_ozgaradi }}</div></div></a></div>
 </div>
 
 <form method="post" action="{% url 'importlar:korib' imp.pk %}" id="tanlov-forma">
   {% csrf_token %}
-  {% if muammoli %}<input type="hidden" name="filtr" value="muammoli">{% endif %}
+  {% if filtr %}<input type="hidden" name="filtr" value="{{ filtr }}">{% endif %}
   <div class="card mb-4">
-    <div class="card-header fw-semibold">Javobgarlar ({{ javobgarlar|length }})</div>
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-semibold me-auto">Javobgarlar ({{ javobgarlar|length }})</span>
+      {% if javobgarlar %}
+      <input type="search" class="form-control form-control-sm" style="max-width:16rem" placeholder="Ism bo'yicha qidirish" aria-label="Javobgar ismi bo'yicha qidirish" data-javobgar-qidiruv>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Ishonch bo'yicha filtr">
+        <button type="button" class="btn btn-outline-secondary active" data-ishonch-filtr="">Hammasi</button>
+        <button type="button" class="btn btn-outline-secondary" data-ishonch-filtr="aniq">Aniq</button>
+        <button type="button" class="btn btn-outline-secondary" data-ishonch-filtr="taxminiy">Taxminiy</button>
+        <button type="button" class="btn btn-outline-secondary" data-ishonch-filtr="topilmadi">Topilmadi</button>
+        <button type="button" class="btn btn-outline-secondary" data-ishonch-filtr="bosh">Tanlanmagan</button>
+      </div>
+      {% endif %}
+    </div>
     <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead><tr><th>Excel'dagi ism</th><th class="son">Qatorlar</th><th>Xodim (panelda)</th><th>Ishonch</th></tr></thead>
       <tbody>
       {% for j in javobgarlar %}
-        <tr>
+        <tr data-javobgar-qator data-ishonch="{{ j.ishonch_kalit }}" data-ism="{{ j.ism|lower }}">
           <td><label for="xodim_{{ j.index }}">{{ j.ism }}</label></td>
           <td class="son">{{ j.qator_soni }}</td>
           <td>
@@ -87,13 +100,13 @@
       {% empty %}
         <tr><td colspan="4" class="text-body-secondary">Faylda javobgar ismlari yo'q.</td></tr>
       {% endfor %}
+        <tr class="d-none" data-javobgar-bosh><td colspan="4" class="text-body-secondary">Filtrga mos javobgar yo'q.</td></tr>
       </tbody>
     </table>
     </div>
     {% if javobgarlar %}
-    {# Xodimlar ro'yxati bir marta; xodim_variantlari.js har select'ni shundan to'ldiradi #}
+    {# Xodimlar ro'yxati bir marta; pastdagi skript har select'ni shundan to'ldiradi #}
     <template id="xodim-variantlari">{{ xodim_variantlari }}</template>
-    <script src="{% static 'importlar/xodim_variantlari.js' %}?v=1" defer></script>
     <div class="card-footer"><button type="submit" class="btn btn-sm btn-outline-primary">Tanlovni saqlash</button></div>{% endif %}
   </div>
 
@@ -109,12 +122,12 @@
     </div>
   </div>
 
-  <div class="card mb-4">
+  <div class="card mb-4" id="qatorlar">
     <div class="card-header fw-semibold d-flex flex-wrap align-items-center gap-2">
-      <span class="me-auto">Qatorlar</span>
+      <span class="me-auto">Qatorlar{% if filtr and not muammoli %} — {{ filtr_nomi }} ({{ qatorlar|length }}){% endif %}</span>
       <div class="btn-group btn-group-sm" role="group" aria-label="Filtr">
-        <a class="btn btn-outline-secondary{% if not muammoli %} active{% endif %}" href="{% url 'importlar:korib' imp.pk %}">Hammasi ({{ xulosa.jami }})</a>
-        <a class="btn btn-outline-secondary{% if muammoli %} active{% endif %}" href="{% url 'importlar:korib' imp.pk %}?filtr=muammoli">Muammoli ({{ muammoli_soni }})</a>
+        <a class="btn btn-outline-secondary{% if not filtr %} active{% endif %}" href="{% url 'importlar:korib' imp.pk %}#qatorlar" data-filtr-havola="">Hammasi ({{ xulosa.jami }})</a>
+        <a class="btn btn-outline-secondary{% if muammoli %} active{% endif %}" href="?filtr=muammoli#qatorlar" data-filtr-havola="muammoli">Muammoli ({{ muammoli_soni }})</a>
       </div>
     </div>
     <div class="table-responsive">
@@ -148,5 +161,63 @@
   </div>
 </form>
 <form method="post" action="{% url 'importlar:bekor' imp.pk %}" id="bekor-forma" data-tasdiq="Import qoralamasi bekor qilinsinmi?" data-tasdiq-tugma="Bekor qilish" data-tasdiq-xavfli>{% csrf_token %}</form>
+{# Sahifaning o'zida (alohida static fayl emas): serverda collectstatic unutilsa ham ishlaydi. #}
+<script>
+(function () {
+  var forma = document.getElementById("tanlov-forma");
+  // 1) Xodim ro'yxatlari: har select serverdan faqat «— bo'sh —» va tanlangan variant bilan keladi
+  //    (JS'siz ham joriy qiymat yuboriladi); to'liq ro'yxat <template> dan qo'shiladi.
+  var shablon = document.getElementById("xodim-variantlari");
+  if (shablon) {
+    document.querySelectorAll("select[data-xodim-variantlari]").forEach(function (s) {
+      var qiymat = s.value;
+      while (s.options.length > 1) s.remove(1);
+      s.appendChild(shablon.content.cloneNode(true));
+      s.value = qiymat;
+      s.dataset.boshlangich = qiymat;
+    });
+  }
+  // 2) Javobgarlar filtri: ism bo'yicha qidiruv va ishonch (aniq/taxminiy/topilmadi/tanlanmagan).
+  var qidiruv = document.querySelector("[data-javobgar-qidiruv]");
+  var ishonchTugmalari = document.querySelectorAll("[data-ishonch-filtr]");
+  var ishonch = "";
+  function javobgarFiltri() {
+    var matn = qidiruv ? qidiruv.value.trim().toLowerCase() : "";
+    var korinadi = 0;
+    document.querySelectorAll("tr[data-javobgar-qator]").forEach(function (tr) {
+      var s = tr.querySelector("select");
+      var mos = (!matn || tr.dataset.ism.indexOf(matn) !== -1) &&
+        (!ishonch || (ishonch === "bosh" ? !(s && s.value) : tr.dataset.ishonch === ishonch));
+      tr.classList.toggle("d-none", !mos);
+      if (mos) korinadi++;
+    });
+    var bosh = document.querySelector("[data-javobgar-bosh]");
+    if (bosh) bosh.classList.toggle("d-none", korinadi > 0);
+  }
+  if (qidiruv) qidiruv.addEventListener("input", javobgarFiltri);
+  ishonchTugmalari.forEach(function (t) {
+    t.addEventListener("click", function () {
+      ishonch = t.dataset.ishonchFiltr;
+      ishonchTugmalari.forEach(function (b) { b.classList.toggle("active", b === t); });
+      javobgarFiltri();
+    });
+  });
+  // 3) Kartalar/filtr tugmalari: saqlanmagan javobgar tanlovi bo'lsa, avval saqlanadi, keyin filtr ochiladi.
+  document.querySelectorAll("[data-filtr-havola]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (!forma) return;
+      var ozgargan = Array.prototype.some.call(forma.querySelectorAll("select[data-xodim-variantlari]"), function (s) {
+        return s.value !== s.dataset.boshlangich;
+      });
+      if (!ozgargan) return;
+      e.preventDefault();
+      var f = forma.querySelector("input[name=filtr]");
+      if (!f) { f = document.createElement("input"); f.type = "hidden"; f.name = "filtr"; forma.appendChild(f); }
+      f.value = a.dataset.filtrHavola;
+      forma.submit();
+    });
+  });
+})();
+</script>
 {% endif %}
 {% endblock %}

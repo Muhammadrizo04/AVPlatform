@@ -162,6 +162,51 @@ def test_korib_qatorlar_muammolilar_birinchi(client, filial, av_yarat):
     assert imp.holat == "qoralama"
 
 
+def test_korib_karta_filtrlari(client, filial, av_yarat):
+    av_yarat(filial, "INV-1", "Stol", "1")
+    av_yarat(filial, "INV-2", "Stul", "2")
+    javob = client.post(reverse("importlar:yuklash"), {"filial": filial.pk, "fayl": _fayl([
+        _qator("INV-1", "Stol"),
+        _qator("INV-2", "Stul", soni=5),
+        _qator("INV-9", "Shkaf"),
+    ])})
+    url = javob.url
+    for filtr, kutilgan in [
+        ("yoziladi", ["yoziladi"]), ("soni_mos_emas", ["soni_mos_emas"]), ("topilmadi", ["topilmadi"]),
+        ("ozgarmaydi", []), ("ozgaradi", []), ("<boshqa>", ["topilmadi", "soni_mos_emas", "yoziladi"]),
+    ]:
+        k = client.get(url + "?filtr=" + filtr).context
+        assert [q["natija"] for q in k["qatorlar"]] == kutilgan, filtr
+    matn = client.get(url).content.decode()
+    for filtr in ("yoziladi", "ozgarmaydi", "soni_mos_emas", "topilmadi", "ozgaradi"):
+        assert f'href="?filtr={filtr}#qatorlar"' in matn  # kartalar bosiladigan filtr
+
+
+def test_korib_filtr_tanlov_saqlashda_saqlanadi(client, qoralama):
+    imp, av, x = qoralama
+    url = reverse("importlar:korib", args=[imp.pk])
+    javob = client.post(url, {"xodim_0": str(x.pk), "filtr": "topilmadi"})
+    assert javob.url == url + "?filtr=topilmadi"
+    assert '<input type="hidden" name="filtr" value="topilmadi">' in client.get(url + "?filtr=topilmadi").content.decode()
+
+
+def test_korib_xodim_skripti_sahifada(client, qoralama):
+    # Skript sahifaning o'zida: serverda collectstatic qilinmasa ham ro'yxatlar to'ladi.
+    imp, av, x = qoralama
+    matn = client.get(reverse("importlar:korib", args=[imp.pk])).content.decode()
+    assert "xodim_variantlari.js" not in matn
+    assert 'getElementById("xodim-variantlari")' in matn
+
+
+def test_korib_javobgar_filtrlari(client, qoralama):
+    imp, av, x = qoralama
+    matn = client.get(reverse("importlar:korib", args=[imp.pk])).content.decode()
+    assert 'data-javobgar-qidiruv' in matn
+    for kalit in ("", "aniq", "taxminiy", "topilmadi", "bosh"):
+        assert f'data-ishonch-filtr="{kalit}"' in matn
+    assert 'data-ishonch="aniq"' in matn and 'data-ism="aliyev vali"' in matn
+
+
 def test_javobgar_tanlovi_saqlanadi(client, qoralama, xodim_yarat, filial):
     imp, av, x = qoralama
     boshqa = xodim_yarat("Karimov Ali", filial)
@@ -283,7 +328,7 @@ def test_xodim_royxati_bir_marta(client, qoralama, xodim_yarat, filial):
     assert matn.count(f'<option value="{boshqa.pk}"') == 1  # faqat shablonda
     assert matn.count(f'<option value="{x.pk}"') == 2  # shablonda + tanlangan select'da
     assert f'<option value="{x.pk}" selected>Aliyev Vali</option>' in matn
-    assert "data-xodim-variantlari" in matn and "xodim_variantlari.js" in matn
+    assert "data-xodim-variantlari" in matn
 
 
 def test_xodim_royxati_nom_escape(client, qoralama, xodim_yarat, filial):
