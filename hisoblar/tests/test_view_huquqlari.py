@@ -37,6 +37,8 @@ KUTILGAN = {
     "chiqimlar.views.tarix": "chiqim_korish",
     "chiqimlar.views.tasdiqlash": "chiqim_tasdiqlash",
     "chiqimlar.views.qaytar": "taqsimot",
+    "kirimlar.views.royxat": "kirim_korish",
+    "kirimlar.views.joyla": "kirim_joylash",
     "reviziya.views.royxat": "reviziya_korish",
     "reviziya.views.sahifa": "reviziya_korish",
     "reviziya.views.excel": "reviziya_korish",
@@ -193,3 +195,11 @@ def test_excel_tugmasi_faqat_hisobot_bilan(foydalanuvchi):
     assert reverse("vositalar:royxat_excel") not in matn
     client.force_login(foydalanuvchi(Rol.HISOBCHI))
     assert reverse("vositalar:royxat_excel") in client.get(reverse("vositalar:royxat")).content.decode()
+
+
+def test_faqat_kirimli_rol_kirimlarga(foydalanuvchi):
+    Rol.objects.create(kod="kirimchi", nomi="Kirimchi", huquqlar=["kirim_korish"])
+    u = foydalanuvchi("kirimchi")
+    assert kirish_sahifasi(u) == "kirimlar:royxat"
+    _, javob = _kir(u)
+    assert javob.redirect_chain[-1][0] == reverse("kirimlar:royxat") and javob.status_code == 200
