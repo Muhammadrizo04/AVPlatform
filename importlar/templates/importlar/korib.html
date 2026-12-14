@@ -1,4 +1,5 @@
 {% extends "panel/base.html" %}
+{% load static %}
 {% block sarlavha %}Excel import #{{ imp.pk }}{% endblock %}
 {% block yol %}<a href="{% url 'importlar:yuklash' %}">Excel import</a><span class="yol-ajrat">/</span>#{{ imp.pk }}{% endblock %}
 {% block kontent %}
@@ -74,8 +75,8 @@
           <td><label for="xodim_{{ j.index }}">{{ j.ism }}</label></td>
           <td class="son">{{ j.qator_soni }}</td>
           <td>
-            <select class="form-select form-select-sm" name="xodim_{{ j.index }}" id="xodim_{{ j.index }}">
-              <option value="">— bo'sh —</option>{{ j.variantlar }}
+            <select class="form-select form-select-sm" name="xodim_{{ j.index }}" id="xodim_{{ j.index }}" data-xodim-variantlari>
+              <option value="">— bo'sh —</option>{{ j.tanlangan }}
             </select>
             {% if j.ketgan %}<div class="small text-danger">Taklif qilingan xodim ishdan ketgan — boshqasini tanlang.</div>{% endif %}
           </td>
@@ -87,7 +88,11 @@
       </tbody>
     </table>
     </div>
-    {% if javobgarlar %}<div class="card-footer"><button type="submit" class="btn btn-sm btn-outline-primary">Tanlovni saqlash</button></div>{% endif %}
+    {% if javobgarlar %}
+    {# Xodimlar ro'yxati bir marta; xodim_variantlari.js har select'ni shundan to'ldiradi #}
+    <template id="xodim-variantlari">{{ xodim_variantlari }}</template>
+    <script src="{% static 'importlar/xodim_variantlari.js' %}?v=1" defer></script>
+    <div class="card-footer"><button type="submit" class="btn btn-sm btn-outline-primary">Tanlovni saqlash</button></div>{% endif %}
   </div>
 
   <div class="card mb-4">

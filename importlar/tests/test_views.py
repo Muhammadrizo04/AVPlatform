@@ -272,3 +272,47 @@ def test_menyu_bandi(client_rol):
     assert "Excel import" not in javob.content.decode()
     javob = client_rol("admin").get(reverse("panel:bosh"))
     assert "Excel import" in javob.content.decode()
+
+
+def test_xodim_royxati_bir_marta(client, qoralama, xodim_yarat, filial):
+    """Variantlar `<template>` da bir marta; har select faqat tanlangan variant bilan (JS to'ldiradi)."""
+    imp, av, x = qoralama
+    boshqa = xodim_yarat("Karimov Ali", filial)
+    matn = client.get(reverse("importlar:korib", args=[imp.pk])).content.decode()
+    assert matn.count('<template id="xodim-variantlari">') == 1
+    assert matn.count(f'<option value="{boshqa.pk}"') == 1  # faqat shablonda
+    assert matn.count(f'<option value="{x.pk}"') == 2  # shablonda + tanlangan select'da
+    assert f'<option value="{x.pk}" selected>Aliyev Vali</option>' in matn
+    assert "data-xodim-variantlari" in matn and "xodim_variantlari.js" in matn
+
+
+def test_xodim_royxati_nom_escape(client, qoralama, xodim_yarat, filial):
+    imp, av, x = qoralama
+    xodim_yarat("<b>Xavfli</b> Ism", filial)
+    matn = client.get(reverse("importlar:korib", args=[imp.pk])).content.decode()
+    assert "<b>Xavfli</b>" not in matn and "&lt;b&gt;Xavfli&lt;/b&gt; Ism" in matn
+
+
+def test_korib_hajmi_44_ism_277_xodim(client, filial, hisobchi):
+    import uuid
+
+    from onec.models import Xodim
+
+    Xodim.objects.bulk_create([
+        Xodim(ref_1c=uuid.uuid4(), ism=f"Familiyev{i} Ismjon{i} Otaxonovich", filial=filial) for i in range(277)
+    ])
+    xodimlar = list(Xodim.objects.values_list("pk", flat=True))
+    ismlar = [f"Familiyev{i} Ismjon{i}" for i in range(44)]
+    qatorlar = [
+        {"qator_no": i + 5, "inv": f"INV-{i}", "nomi": "Stol", "soni": "1", "bolim": "Ofis", "javobgar": ism,
+         "holat": "Soz", "izoh": ""}
+        for i, ism in enumerate(ismlar)
+    ]
+    imp = ExcelImport.objects.create(
+        filial=filial, fayl_nomi="katta.xlsx", kim=hisobchi, qatorlar=qatorlar,
+        javobgarlar={ism: {"xodim": xodimlar[i], "ishonch": "aniq"} for i, ism in enumerate(ismlar)},
+    )
+    javob = client.get(reverse("importlar:korib", args=[imp.pk]))
+    hajm = len(javob.content)
+    print(f"korib hajmi (44 ism x 277 xodim): {hajm} bayt")
+    assert hajm < 150_000

@@ -113,42 +113,42 @@ def _tanlov_saqla(request, imp: ExcelImport) -> bool:
     return True
 
 
-def _xodim_variantlari(imp: ExcelImport) -> str:
-    """Barcha javobgar ro'yxatlari uchun bir marta yasalgan <option> HTML (shu filial, keyin boshqalar)."""
-    shu, boshqa = [], []
+def _xodim_variantlari(imp: ExcelImport) -> tuple[str, dict[int, str]]:
+    """Ketmagan xodimlar: (<optgroup>/<option> HTML — sahifada `<template>` ichida BIR marta chiqadi, shu filial,
+    keyin boshqalar; pk -> escape qilingan yorliq — har select'dagi tanlangan variant uchun)."""
+    shu, boshqa, yorliqlar = [], [], {}
     for pk, ism, filial_id, filial_nomi in _faol_xodimlar().order_by("ism", "pk").values_list(
         "pk", "ism", "filial_id", "filial__nomi"
     ):
+        ism = (ism or "").strip()
         if filial_id == imp.filial_id:
-            shu.append(f'<option value="{pk}">{escape(ism.strip())}</option>')
+            yorliqlar[pk] = escape(ism)
+            shu.append(f'<option value="{pk}">{yorliqlar[pk]}</option>')
         else:
-            yorliq = f"{ism.strip()} — {filial_nomi}" if filial_nomi else ism.strip()
-            boshqa.append(f'<option value="{pk}">{escape(yorliq)}</option>')
+            yorliqlar[pk] = escape(f"{ism} — {filial_nomi}" if filial_nomi else ism)
+            boshqa.append(f'<option value="{pk}">{yorliqlar[pk]}</option>')
     html = ""
     if shu:
         html += '<optgroup label="Shu filial">' + "".join(shu) + "</optgroup>"
     if boshqa:
         html += '<optgroup label="Boshqa filiallar">' + "".join(boshqa) + "</optgroup>"
-    return html
+    return html, yorliqlar
 
 
-def _javobgarlar(imp: ExcelImport, qatorlar: list[ExcelQator]) -> list[dict]:
-    variantlar = _xodim_variantlari(imp)
-    faol = set(_faol_xodimlar().filter(
-        pk__in=[d.get("xodim") for d in imp.javobgarlar.values() if d.get("xodim")]
-    ).values_list("pk", flat=True))
+def _javobgarlar(imp: ExcelImport, qatorlar: list[ExcelQator], yorliqlar: dict[int, str]) -> list[dict]:
     natija = []
     for i, ism in enumerate(sorted(imp.javobgarlar)):
         d = imp.javobgarlar[ism]
         xodim_id, ishonch = d.get("xodim"), d.get("ishonch") or "topilmadi"
-        html = variantlar
-        if xodim_id in faol:
-            html = html.replace(f'<option value="{xodim_id}">', f'<option value="{xodim_id}" selected>', 1)
+        tanlangan = ""
+        if xodim_id in yorliqlar:
+            # JS'siz ham joriy qiymat yuboriladi; JS qolgan variantlarni `<template>` dan qo'shadi
+            tanlangan = f'<option value="{xodim_id}" selected>{yorliqlar[xodim_id]}</option>'
         natija.append({
             "index": i, "ism": ism, "ishonch": ISHONCH_NOMI.get(ishonch, ishonch),
             "ishonch_rangi": ISHONCH_RANGI.get(ishonch, "bg-secondary"),
-            "variantlar": mark_safe(html),  # nomlar escape() qilingan
-            "ketgan": xodim_id is not None and xodim_id not in faol,
+            "tanlangan": mark_safe(tanlangan),  # yorliq escape() qilingan
+            "ketgan": xodim_id is not None and xodim_id not in yorliqlar,
             "qator_soni": sum(1 for q in qatorlar if q.javobgar == ism),
         })
     return natija
@@ -194,6 +194,7 @@ def korib(request, pk):
         hamma = _qatorlar(qatorlar, kr)
         muammoli = request.GET.get("filtr") == "muammoli"
         avlar = kr.avlar
+        variantlar, yorliqlar = _xodim_variantlari(imp)
         kontekst.update({
             "xulosa": {
                 "jami": len(qatorlar),
@@ -202,7 +203,8 @@ def korib(request, pk):
                 "soni_mos_emas": sum(1 for a in avlar if a.natija == "soni_mos_emas"),
                 "topilmadi": len(kr.topilmadi),
             },
-            "javobgarlar": _javobgarlar(imp, qatorlar),
+            "javobgarlar": _javobgarlar(imp, qatorlar, yorliqlar),
+            "xodim_variantlari": mark_safe(variantlar),  # nomlar escape() qilingan
             "yangi_bolimlar": sorted(kr.bolim_nomlari[n] for n, b in kr.bolimlar.items() if b is None),
             "mavjud_bolimlar": sorted(kr.bolim_nomlari[n] for n, b in kr.bolimlar.items() if b is not None),
             "qatorlar": [r for r in hamma if r["tartib"] < 3] if muammoli else hamma,
