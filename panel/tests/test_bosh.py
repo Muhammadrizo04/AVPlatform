@@ -3,7 +3,9 @@ from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
 
 import pytest
-from django.test import Client
+from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
@@ -194,3 +196,16 @@ def test_mol_qisqartmasi_korinadigan_matnlarda_yoq():
 def test_salomlashuv_kun_vaqtiga_qarab(soat, kutilgan):
     from panel.views import salomlashuv
     assert salomlashuv(soat) == kutilgan
+
+
+@pytest.mark.parametrize("rol", ["admin", "hisobchi", "hr", "rahbar", "revizor"])
+def test_yuqori_panelda_rol_korinmaydi(client_rol, rol):
+    """Profil yonida faqat ism: kim qaysi rolda ekani hech kimga ko'rsatilmaydi."""
+    client = client_rol(rol)
+    sorov = RequestFactory().get("/")
+    sorov.user = get_user_model().objects.get(pk=client.session["_auth_user_id"])
+    sorov.session = client.session
+    matn = html.unescape(render_to_string("panel/base.html", request=sorov))
+    blok = matn.split('class="av-foydalanuvchi"')[1].split("</header>")[0]
+    assert sorov.user.username in blok
+    assert sorov.user.profil.rol.nomi not in blok

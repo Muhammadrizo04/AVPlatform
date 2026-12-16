@@ -154,7 +154,6 @@ a { text-underline-offset: 3px; }
 .av-avatar { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff;
   background: linear-gradient(135deg, #635bff, #2a78d6); font-size: .8125rem; text-transform: uppercase; }
 .av-foydalanuvchi .ism { color: var(--av-siyoh); font-weight: 600; line-height: 1.1; }
-.av-foydalanuvchi .rol { display: block; font-size: .6875rem; color: var(--av-xira); font-weight: 500; }
 .av-foydalanuvchi form { margin-inline-start: .25rem; }
 .av-foydalanuvchi button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid var(--av-chiziq);
   border-radius: 50%; background: var(--av-sirt); color: var(--av-ikkilamchi); font-size: 1rem; cursor: pointer; }
@@ -294,7 +293,6 @@ main fieldset { min-width: 0; }
 .wrapper:has(.dash-band):not(:has(.banner, .xabarlar)) .dash-band > h1 { font-size: 1.5rem; line-height: 1.25; margin-bottom: 0; }
 .wrapper:has(.dash-band):not(:has(.banner, .xabarlar)) .av-yol { position: relative; min-height: 4.25rem; background: transparent; color: #fff; }
 .wrapper:has(.dash-band):not(:has(.banner, .xabarlar)) :is(.av-vaqt b, .av-vaqt span, .av-foydalanuvchi .ism, .header-toggler) { color: #fff; }
-.wrapper:has(.dash-band):not(:has(.banner, .xabarlar)) .av-foydalanuvchi .rol { color: rgba(255, 255, 255, .8); }
 .wrapper:has(.dash-band):not(:has(.banner, .xabarlar)) .av-vaqt { border-color: rgba(255, 255, 255, .3); }
 .wrapper:has(.dash-band):not(:has(.banner, .xabarlar)) :is(.av-qongiroq, .av-foydalanuvchi button) {
   border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .14); color: #fff; }
