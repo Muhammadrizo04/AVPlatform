@@ -1,0 +1,59 @@
+{% extends "panel/base.html" %}
+{% load jadval %}
+{% block sarlavha %}1C kirimlari{% endblock %}
+{% block yol %}Vositalar{% endblock %}
+{% block kontent %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="mb-0 me-auto">1C kirimlari</h1>
+</div>
+<p class="text-body-secondary small">1C'da kirim qilingan (Поступление ОС va boshqalar) asosiy vositalar. Soni taqsimotga o'zi tushadi — bo'limsiz qoladi; «Joylash» bilan bo'lim, javobgar va holat bering.</p>
+
+<div class="card mb-3"><div class="card-body">
+<form method="get" action="{% url 'kirimlar:royxat' %}" class="filtrlar">
+  <select class="form-select form-select-sm" name="holat">
+    <option value="" {% if not holat %}selected{% endif %}>Barcha holatlar</option>
+    {% for kalit, nomi in holatlar %}<option value="{{ kalit }}" {% if holat == kalit %}selected{% endif %}>{{ nomi }}</option>{% endfor %}
+  </select>
+  <select class="form-select form-select-sm" name="tur"><option value="">Barcha turlar</option>
+    {% for kalit, nomi in turlar %}<option value="{{ kalit }}" {% if params.tur == kalit %}selected{% endif %}>{{ nomi }}</option>{% endfor %}
+  </select>
+  <select class="form-select form-select-sm" name="filial"><option value="">Barcha filiallar</option>
+    {% for f in filiallar %}<option value="{{ f.pk }}" {% if params.filial == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}
+  </select>
+  <input class="form-control form-control-sm" type="search" name="q" value="{{ params.q }}" placeholder="AV, inv. raqam, hujjat" style="max-width:14rem">
+  <label class="d-flex align-items-center gap-1 small">Dan <input class="form-control form-control-sm" type="date" name="dan" value="{{ params.dan }}"></label>
+  <label class="d-flex align-items-center gap-1 small">Gacha <input class="form-control form-control-sm" type="date" name="gacha" value="{{ params.gacha }}"></label>
+  {% tartib_maydoni %}
+  <button type="submit" class="btn btn-sm btn-primary"><i class="cil-filter me-1"></i>Filtrlash</button>
+</form>
+</div></div>
+
+<div class="card mb-3">
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead>
+    <tr>{% saralash_ustuni "sana" "Sana" %}{% saralash_ustuni "hujjat" "1C hujjati" %}{% saralash_ustuni "av" "AV" %}{% saralash_ustuni "filial" "Filial" %}{% saralash_ustuni "soni" "Soni" "son" %}{% if pul_huquqi %}{% saralash_ustuni "summa" "Summa" "son" %}{% endif %}<th>Izoh</th>{% saralash_ustuni "holat" "Holat" %}<th></th></tr>
+  </thead>
+  <tbody>
+  {% for k in sahifa %}
+    <tr>
+      <td>{{ k.sana|date:"d.m.Y" }}</td>
+      <td>{{ k.tur_nomi }} {{ k.hujjat_raqami }}{% if k.masul %}<div class="small text-body-secondary">{{ k.masul }}</div>{% endif %}</td>
+      <td>{% if k.av_id in korinadigan_av %}<a href="{% url 'vositalar:kartochka' k.av_id %}">{{ k.av__nomi }}</a>{% else %}{{ k.av__nomi }}{% endif %}{% if k.av__inv_raqam %}<div class="small text-body-secondary">{{ k.av__inv_raqam }}</div>{% endif %}</td>
+      <td>{{ k.filial__nomi }}</td>
+      <td class="son">{{ k.soni|son }}</td>
+      {% if pul_huquqi %}<td class="son">{{ k.summa|pul }}</td>{% endif %}
+      <td class="small" style="min-width:14rem;max-width:24rem">{% if k.kontragent %}<div class="text-body-secondary">{{ k.kontragent }}</div>{% endif %}{{ k.izoh|linebreaksbr }}</td>
+      <td>{% if k.joylanmagan %}<span class="badge bg-warning text-dark">Joylanmagan</span>{% else %}<span class="badge bg-success">Joylangan</span>{% endif %}</td>
+      <td class="text-end">{% if joylash_huquqi and k.joylanmagan %}<a class="btn btn-sm btn-primary" href="{% url 'kirimlar:joyla' k.av_id k.filial_id %}?hujjat={{ k.hujjat_ref }}&keyin={{ request.get_full_path|urlencode }}">Joylash</a>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="text-body-secondary">{% if holat == "joylanmagan" %}Joylanmagan kirim yo'q.{% else %}Kirim topilmadi.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+
+{% include "panel/_sahifalash.html" %}
+{% endblock %}

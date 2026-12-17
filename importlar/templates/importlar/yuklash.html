@@ -1,0 +1,44 @@
+{% extends "panel/base.html" %}
+{% block sarlavha %}Excel import{% endblock %}
+{% block yol %}Excel import{% endblock %}
+{% block kontent %}
+<h1>Excel import</h1>
+<p class="text-body-secondary">Filial reyestrini («Asosiy reyestr» varag'i) yuklang. Avval ko'rib chiqish sahifasi ochiladi —
+  taqsimot (bo'lim, javobgar shaxs, holat) faqat «Import qilish» bosilgandan keyin yoziladi. 1C maydonlari o'zgarmaydi.</p>
+
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Faylni yuklash</div>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" action="{% url 'importlar:yuklash' %}">
+      {% csrf_token %}
+      {% include "panel/sozlamalar/_forma.html" %}
+      {% if not forma.fields.filial.queryset.exists %}<div class="alert alert-warning py-2">1C qoldig'i bor ruxsat etilgan filial yo'q.</div>{% endif %}
+      <button type="submit" class="btn btn-primary"><i class="cil-cloud-upload me-1"></i>Yuklash va ko'rib chiqish</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Oxirgi importlar</div>
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Sana</th><th>Filial</th><th>Fayl</th><th>Kim</th><th>Holat</th><th class="son">Yozildi</th><th></th></tr></thead>
+    <tbody>
+    {% for imp in importlar %}
+      <tr>
+        <td class="text-nowrap">{{ imp.yaratildi|date:"d.m.Y H:i" }}</td>
+        <td>{{ imp.filial.nomi }}</td>
+        <td>{{ imp.fayl_nomi }}</td>
+        <td>{{ imp.kim.get_full_name|default:imp.kim.get_username }}</td>
+        <td><span class="badge {% if imp.holat == 'bajarildi' %}bg-success{% elif imp.holat == 'bekor' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ imp.get_holat_display }}</span></td>
+        <td class="son">{% if imp.holat == 'bajarildi' %}{{ imp.natija.yozildi|default:0 }}{% else %}—{% endif %}</td>
+        <td class="text-end"><a href="{% url 'importlar:korib' imp.pk %}">Ochish</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="text-body-secondary">Hali import qilinmagan.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

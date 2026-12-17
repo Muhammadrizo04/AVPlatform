@@ -1,6 +1,6 @@
 from django.contrib.auth import views as auth_views
 
-from .huquqlar import huquqi_bor
+from .huquqlar import kirish_sahifasi
 
 KIRISH_YOQ = "Panelga kirish huquqi yo'q"
 
@@ -10,8 +10,10 @@ class KirishView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def form_valid(self, form):
-        # Parol to'g'ri bo'lsa ham, rol panelga kirishga ruxsat bermasa sessiya ochilmaydi.
-        if not huquqi_bor(form.get_user(), "korish"):
+        # Parol to'g'ri bo'lsa ham, rolda birorta bo'lim yoki reviziya o'tkazish huquqi bo'lmasa sessiya ochilmaydi.
+        # Revizor kiradi: bosh sahifa uni «Mening reviziyalarim»ga yo'naltiradi.
+        user = form.get_user()
+        if kirish_sahifasi(user) is None:
             form.add_error(None, KIRISH_YOQ)
             return self.form_invalid(form)
         return super().form_valid(form)

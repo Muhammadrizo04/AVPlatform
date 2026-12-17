@@ -1,0 +1,79 @@
+{% extends "panel/base.html" %}
+{% block sarlavha %}{% if rol %}Rol: {{ rol.nomi }}{% else %}Yangi rol{% endif %}{% endblock %}
+{% block yol %}Tizim{% endblock %}
+{% block kontent %}
+<h1>Sozlamalar</h1>
+{% include "panel/sozlamalar/_menyu.html" %}
+{% with faqat_oqish=rol.tizim %}
+<form method="post" id="rol-forma">{% csrf_token %}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">{% if rol %}Rol: {{ rol.nomi }}{% else %}Yangi rol{% endif %}</div>
+  <div class="card-body">
+    {% if faqat_oqish %}
+    <p class="mb-0">Administrator — tizim roli: doim barcha huquqlar (yangi bo'limlar ham), foydalanuvchi va rollarni boshqaradi. U tahrirlanmaydi va o'chirilmaydi. Boshqa huquqlar to'plami kerak bo'lsa — rollar ro'yxatida «Nusxa» oling.</p>
+    {% else %}
+    {% if forma.non_field_errors %}<div class="alert alert-danger">{{ forma.non_field_errors|join:" " }}</div>{% endif %}
+    <label class="form-label" for="id_nomi">Rol nomi</label>
+    <input type="text" name="nomi" id="id_nomi" maxlength="100" required class="form-control{% if forma.nomi.errors %} is-invalid{% endif %}" style="max-width:28rem" value="{{ forma.nomi.value|default:'' }}">
+    {% for x in forma.nomi.errors %}<div class="invalid-feedback">{{ x }}</div>{% endfor %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Bo'limlar</div>
+  <div class="table-responsive">
+  <table class="table align-middle mb-0 rol-matritsa">
+    <thead class="sticky-top bg-body"><tr><th>Bo'lim</th>{% for _, nomi in ustunlar %}<th class="text-center">{{ nomi }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for q in qatorlar %}
+      <tr>
+        <td>{{ q.nomi }}{% if q.izoh %}<div class="small text-body-secondary">{{ q.izoh }}</div>{% endif %}</td>
+        {% for k in q.kataklar %}
+        <td class="text-center">{% if k %}<input class="form-check-input" type="checkbox" name="huquq" value="{{ k.amal.kalit }}"{% if k.belgi %} checked{% endif %}{% if k.kerak %} data-kerak="{{ k.kerak }}"{% endif %}{% if faqat_oqish %} disabled{% endif %} title="{{ k.amal.nomi }}: {{ k.amal.izoh }}" aria-label="{{ q.nomi }} — {{ k.amal.nomi }}">{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Alohida huquqlar</div>
+  <div class="card-body">
+    {% for b in belgilar %}
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" name="huquq" value="{{ b.amal.kalit }}" id="b-{{ b.amal.kalit }}"{% if b.belgi %} checked{% endif %}{% if faqat_oqish %} disabled{% endif %}>
+      <label class="form-check-label" for="b-{{ b.amal.kalit }}">{{ b.amal.nomi }} <span class="small text-body-secondary">— {{ b.amal.izoh }}</span></label>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if not faqat_oqish %}
+<p class="small text-body-secondary">Bo'limning boshqa huquqlari «Ko'rish»siz saqlanmaydi. O'zgarish foydalanuvchining keyingi so'rovidan kuchga kiradi.</p>
+<button type="submit" class="btn btn-primary"><i class="cil-save me-1"></i>Saqlash</button>
+{% endif %}
+<a href="{% url 'panel:rollar' %}" class="btn btn-outline-secondary">{% if faqat_oqish %}Orqaga{% else %}Bekor qilish{% endif %}</a>
+</form>
+{% endwith %}
+<script>
+(function () {
+  var forma = document.getElementById("rol-forma");
+  if (!forma) return;
+  forma.addEventListener("change", function (e) {
+    var el = e.target;
+    if (el.name !== "huquq") return;
+    if (el.checked && el.dataset.kerak) {
+      // Boshqa huquq belgilansa — shu bo'limning «Ko'rish»i ham belgilanadi
+      var korish = forma.querySelector('input[name="huquq"][value="' + el.dataset.kerak + '"]');
+      if (korish) korish.checked = true;
+    } else if (!el.checked) {
+      // «Ko'rish» olinsa — unga bog'liqlar ham olinadi
+      forma.querySelectorAll('input[name="huquq"][data-kerak="' + el.value + '"]').forEach(function (b) { b.checked = false; });
+    }
+  });
+})();
+</script>
+{% endblock %}
